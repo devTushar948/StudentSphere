@@ -31,6 +31,7 @@ import MentorProfilePage from './pages/MentorProfilePage'
 import MentorSessionBookingPage from './pages/MentorSessionBookingPage'
 import MentorSessionDetailsPage from './pages/MentorSessionDetailsPage'
 import MentorSessionPaymentPage from './pages/MentorSessionPaymentPage'
+import MessagesPage from './pages/MessagesPage'
 import { getUserRole, isAuthenticated } from './utils/auth'
 import './App.css'
 
@@ -46,7 +47,7 @@ function getDefaultRouteForRole(role) {
   return '/profile'
 }
 
-function ProtectedRoute({ children }) {
+function ProtectedRoute({ children, message = 'Please login to continue.' }) {
   const location = useLocation()
 
   if (!isAuthenticated()) {
@@ -56,7 +57,7 @@ function ProtectedRoute({ children }) {
         replace
         state={{
           from: location.pathname,
-          message: 'Please login to continue.',
+          message,
         }}
       />
     )
@@ -98,7 +99,14 @@ function App() {
         <Route path="/ideas-hub" element={<IdeasHubPage />} />
         <Route path="/ideas-hub/:ideaSlug" element={<IdeaDetailsPage />} />
         <Route path="/ideas-hub/:ideaSlug/discussion" element={<IdeaDiscussionPage />} />
-        <Route path="/ideas-hub/submit" element={<SubmitIdeaPage />} />
+        <Route
+          path="/ideas-hub/submit"
+          element={
+            <ProtectedRoute message="Please login to post an idea.">
+              <SubmitIdeaPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/admin/dashboard"
           element={
@@ -180,7 +188,16 @@ function App() {
           }
         />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/profile/:userSlug" element={<ProfilePage />} />
         <Route path="/leaderboard" element={<LeaderboardPage />} />
+        <Route
+          path="/messages"
+          element={
+            <ProtectedRoute message="Please login to view your messages.">
+              <MessagesPage />
+            </ProtectedRoute>
+          }
+        />
         <Route path="/edit-profile" element={<EditProfilePage />} />
         <Route path="/quiz" element={<QuizArenaPage />} />
         <Route path="/quiz/category/:categorySlug" element={<QuizCategoryPage />} />

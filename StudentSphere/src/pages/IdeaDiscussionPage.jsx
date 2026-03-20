@@ -13,6 +13,7 @@ const ideaSummaryBySlug = {
     upvotes: 156,
     author: {
       name: 'Alex Rivera',
+      slug: 'alex-rivera',
       role: 'EdTech Researcher',
       bio: 'Graduate student at Stanford CSE specializing in accessibility and generative AI for personalized learning pathways.',
       image: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=240&q=80',
@@ -69,6 +70,7 @@ function IdeaDiscussionPage() {
         upvotes: 74,
         author: {
           name: 'Project Author',
+          slug: 'project-author',
           role: 'Student Researcher',
           bio: 'Project author details are being updated.',
           image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=240&q=80',
@@ -182,7 +184,7 @@ function IdeaDiscussionPage() {
                     </div>
                   </div>
                   <p className="small text-secondary mb-3">{idea.author.bio}</p>
-                  <button type="button" className="btn btn-primary w-100">View Profile</button>
+                  <NavLink to={`/profile/${idea.author.slug}`} className="btn btn-primary w-100">View Profile</NavLink>
                 </div>
               </div>
 

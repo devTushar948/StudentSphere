@@ -39,9 +39,8 @@ const fallbackMentor = {
   image: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=900&q=80',
 }
 
-const daysInView = [27, 28, 29, 30, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
-
 const timeSlots = ['09:00 AM', '10:00 AM', '11:30 AM', '01:00 PM', '02:00 PM', '03:30 PM', '04:30 PM', '05:00 PM']
+const weekdayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 function formatSlugName(slug) {
   return (slug || '')
@@ -72,6 +71,28 @@ function buildOneHourRange(timeLabel) {
   return `${timeLabel} - ${endHourText}:${minuteText} ${endMeridiem}`
 }
 
+function buildMonthGrid(baseMonthDate) {
+  const year = baseMonthDate.getFullYear()
+  const month = baseMonthDate.getMonth()
+  const firstWeekday = new Date(year, month, 1).getDay()
+  const daysInMonth = new Date(year, month + 1, 0).getDate()
+  const days = []
+
+  for (let index = 0; index < firstWeekday; index += 1) {
+    days.push({ key: `empty-${index}`, dayNumber: null, dateValue: null })
+  }
+
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    days.push({
+      key: `${year}-${month + 1}-${day}`,
+      dayNumber: day,
+      dateValue: new Date(year, month, day),
+    })
+  }
+
+  return days
+}
+
 function MentorSessionBookingPage() {
   const navigate = useNavigate()
   const { mentorSlug } = useParams()
@@ -81,10 +102,33 @@ function MentorSessionBookingPage() {
     name: formatSlugName(mentorSlug) || fallbackMentor.name,
   }
 
-  const [selectedDay, setSelectedDay] = useState(5)
+  const [currentMonthDate, setCurrentMonthDate] = useState(() => {
+    const today = new Date()
+    return new Date(today.getFullYear(), today.getMonth(), 1)
+  })
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const today = new Date()
+    return new Date(today.getFullYear(), today.getMonth(), today.getDate())
+  })
   const [selectedTime, setSelectedTime] = useState('11:30 AM')
 
-  const selectionText = useMemo(() => `Selected: October ${selectedDay}, 2023 at ${selectedTime}`, [selectedDay, selectedTime])
+  const monthLabel = useMemo(
+    () => currentMonthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+    [currentMonthDate]
+  )
+  const monthGrid = useMemo(() => buildMonthGrid(currentMonthDate), [currentMonthDate])
+  const selectedDateLabel = useMemo(
+    () => selectedDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
+    [selectedDate]
+  )
+  const selectedDateTitle = useMemo(
+    () => selectedDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+    [selectedDate]
+  )
+  const selectionText = useMemo(
+    () => `Selected: ${selectedDateLabel} at ${selectedTime}`,
+    [selectedDateLabel, selectedTime]
+  )
 
   return (
     <div className="mentor-booking-page bg-body-tertiary min-vh-100 d-flex flex-column">
@@ -140,35 +184,61 @@ function MentorSessionBookingPage() {
                       <p className="small text-secondary mb-0">All times are shown in your local timezone (GMT+5:30).</p>
                     </div>
                     <div className="booking-month-switch">
-                      <button type="button" className="btn btn-sm">‹</button>
-                      <span>October 2023</span>
-                      <button type="button" className="btn btn-sm">›</button>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() =>
+                          setCurrentMonthDate(
+                            (prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1)
+                          )
+                        }
+                      >
+                        ‹
+                      </button>
+                      <span>{monthLabel}</span>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() =>
+                          setCurrentMonthDate(
+                            (prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1)
+                          )
+                        }
+                      >
+                        ›
+                      </button>
                     </div>
                   </div>
 
                   <div className="booking-weekdays">
-                    {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
+                    {weekdayLabels.map((day) => (
                       <span key={day}>{day}</span>
                     ))}
                   </div>
 
                   <div className="booking-days-grid mb-4">
-                    {daysInView.map((day, index) => {
-                      const isActive = selectedDay === day && day === 5
+                    {monthGrid.map((dayCell) => {
+                      const isActive =
+                        dayCell.dateValue &&
+                        dayCell.dateValue.getFullYear() === selectedDate.getFullYear() &&
+                        dayCell.dateValue.getMonth() === selectedDate.getMonth() &&
+                        dayCell.dateValue.getDate() === selectedDate.getDate()
+
                       return (
                         <button
-                          key={`${day}-${index}`}
+                          key={dayCell.key}
                           type="button"
                           className={`booking-day-btn ${isActive ? 'active' : ''}`}
-                          onClick={() => setSelectedDay(day)}
+                          disabled={!dayCell.dateValue}
+                          onClick={() => dayCell.dateValue && setSelectedDate(dayCell.dateValue)}
                         >
-                          {day}
+                          {dayCell.dayNumber || ''}
                         </button>
                       )
                     })}
                   </div>
 
-                  <h3 className="h6 fw-bold mb-3">Available Time Slots for Oct {selectedDay}</h3>
+                  <h3 className="h6 fw-bold mb-3">Available Time Slots for {selectedDateTitle}</h3>
                   <div className="d-flex flex-wrap gap-2 mb-4">
                     {timeSlots.map((slot) => (
                       <button
@@ -195,7 +265,8 @@ function MentorSessionBookingPage() {
                           state: {
                             mentor,
                             bookingSelection: {
-                              day: selectedDay,
+                              day: selectedDate.getDate(),
+                              dateLabel: selectedDateLabel,
                               time: buildOneHourRange(selectedTime),
                             },
                           },

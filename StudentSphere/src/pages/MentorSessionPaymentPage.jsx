@@ -29,6 +29,7 @@ function MentorSessionPaymentPage() {
 
   const bookingSelection = location.state?.bookingSelection || {
     day: 24,
+    dateLabel: 'October 24, 2023',
     time: '10:00 AM - 11:00 AM',
   }
 
@@ -89,7 +90,7 @@ function MentorSessionPaymentPage() {
                   <div className="row g-2">
                     <div className="col-6 col-md-3">
                       <p className="small text-secondary mb-1">Date</p>
-                      <p className="fw-semibold mb-0">Oct {bookingSelection.day}, 2023</p>
+                      <p className="fw-semibold mb-0">{bookingSelection.dateLabel || `Oct ${bookingSelection.day}, 2023`}</p>
                     </div>
                     <div className="col-6 col-md-3">
                       <p className="small text-secondary mb-1">Time</p>

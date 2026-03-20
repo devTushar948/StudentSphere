@@ -128,9 +128,9 @@ function Header({ variant = 'main', showSearch = false, searchPlaceholder = 'Sea
             <button type="button" className="btn btn-sm icon-btn" aria-label="Notifications">
               🔔
             </button>
-            <button type="button" className="btn btn-sm icon-btn" aria-label="Messages">
+            <NavLink to="/messages" className="btn btn-sm icon-btn d-inline-flex align-items-center justify-content-center" aria-label="Messages">
               💬
-            </button>
+            </NavLink>
             {!showSearch && showRegister && !userIsAuthenticated && (
               <NavLink className="btn btn-sm btn-primary px-3" to="/login">
                 Login

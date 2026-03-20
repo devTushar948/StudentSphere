@@ -1,10 +1,65 @@
 import Header from '../components/layout/Header'
 import Footer from '../components/layout/Footer'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { NavLink, useNavigate, useParams } from 'react-router-dom'
 import { markUserLoggedOut } from '../utils/auth'
+
+const publicProfilesBySlug = {
+  'alex-rivera': {
+    name: 'Alex Rivera',
+    bio: 'EdTech researcher focused on inclusive AI solutions for student learning.',
+    image: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=320&q=80',
+    university: 'Stanford University',
+    field: 'Computer Science',
+    year: 'Graduate Researcher',
+    email: 'alex.rivera@stanford.edu',
+    phone: '+1 (555) 201-4421',
+  },
+  'project-author': {
+    name: 'Project Author',
+    bio: 'Student researcher sharing innovative campus project ideas.',
+    image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=320&q=80',
+    university: 'University Community',
+    field: 'Innovation Research',
+    year: 'Student Contributor',
+    email: 'author@studentsphere.edu',
+    phone: '+1 (555) 000-0000',
+  },
+}
+
+function formatSlugName(slug) {
+  return (slug || '')
+    .split('-')
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ')
+}
 
 function ProfilePage() {
   const navigate = useNavigate()
+  const { userSlug } = useParams()
+  const isPublicProfile = Boolean(userSlug)
+
+  const activeProfile = isPublicProfile
+    ? publicProfilesBySlug[userSlug] || {
+      name: formatSlugName(userSlug) || 'User Profile',
+      bio: 'This user profile is being updated.',
+      image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=320&q=80',
+      university: 'University Community',
+      field: 'Student',
+      year: 'Member',
+      email: 'user@studentsphere.edu',
+      phone: '+1 (555) 100-0000',
+    }
+    : {
+      name: 'Alex Johnson',
+      bio: 'Computer Science student passionate about AI and community building.',
+      image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=320&q=80',
+      university: 'Stanford University',
+      field: 'Computer Science',
+      year: 'Junior (Year 3)',
+      email: 'alex.j@stanford.edu',
+      phone: '+1 (555) 123-4567',
+    }
 
   const handleLogout = () => {
     markUserLoggedOut()
@@ -20,23 +75,25 @@ function ProfilePage() {
           <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
             <div className="d-flex align-items-center gap-3">
               <img
-                src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=320&q=80"
-                alt="Alex Johnson"
+                src={activeProfile.image}
+                alt={activeProfile.name}
                 className="profile-photo"
               />
               <div>
-                <h1 className="h2 fw-bold mb-1">Alex Johnson</h1>
-                <p className="text-secondary mb-0">Computer Science student passionate about AI and community building.</p>
+                <h1 className="h2 fw-bold mb-1">{activeProfile.name}</h1>
+                <p className="text-secondary mb-0">{activeProfile.bio}</p>
               </div>
             </div>
-            <div className="d-flex align-items-center gap-2">
-              <NavLink to="/edit-profile" className="btn btn-primary px-4">
-                Edit Profile
-              </NavLink>
-              <button type="button" className="btn btn-outline-danger px-4" onClick={handleLogout}>
-                Logout
-              </button>
-            </div>
+            {!isPublicProfile && (
+              <div className="d-flex align-items-center gap-2">
+                <NavLink to="/edit-profile" className="btn btn-primary px-4">
+                  Edit Profile
+                </NavLink>
+                <button type="button" className="btn btn-outline-danger px-4" onClick={handleLogout}>
+                  Logout
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -94,11 +151,11 @@ function ProfilePage() {
                 <div className="card-body p-3 p-md-4">
                   <h3 className="h6 fw-bold mb-3">Personal Information</h3>
                   <p className="small text-uppercase text-secondary mb-1">Full Name</p>
-                  <p className="mb-3">Alex Johnson</p>
+                  <p className="mb-3">{activeProfile.name}</p>
                   <p className="small text-uppercase text-secondary mb-1">Email Address</p>
-                  <p className="mb-3">alex.j@stanford.edu</p>
+                  <p className="mb-3">{activeProfile.email}</p>
                   <p className="small text-uppercase text-secondary mb-1">Phone Number</p>
-                  <p className="mb-0">+1 (555) 123-4567</p>
+                  <p className="mb-0">{activeProfile.phone}</p>
                 </div>
               </div>
             </div>
@@ -107,11 +164,11 @@ function ProfilePage() {
                 <div className="card-body p-3 p-md-4">
                   <h3 className="h6 fw-bold mb-3">Academic Details</h3>
                   <p className="small text-uppercase text-secondary mb-1">University</p>
-                  <p className="mb-3">Stanford University</p>
+                  <p className="mb-3">{activeProfile.university}</p>
                   <p className="small text-uppercase text-secondary mb-1">Field of Study</p>
-                  <p className="mb-3">Computer Science</p>
+                  <p className="mb-3">{activeProfile.field}</p>
                   <p className="small text-uppercase text-secondary mb-1">Year of Study</p>
-                  <p className="mb-0">Junior (Year 3)</p>
+                  <p className="mb-0">{activeProfile.year}</p>
                 </div>
               </div>
             </div>

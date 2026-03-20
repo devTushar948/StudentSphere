@@ -26,6 +26,7 @@ function MentorSessionDetailsPage() {
 
   const bookingSelection = location.state?.bookingSelection || {
     day: 24,
+    dateLabel: 'October 24, 2023',
     time: '10:00 AM - 11:00 AM',
   }
 
@@ -156,7 +157,7 @@ function MentorSessionDetailsPage() {
                   <div className="d-grid gap-3 mb-3">
                     <div>
                       <p className="small text-secondary text-uppercase mb-1">Date</p>
-                      <p className="mb-0 fw-semibold">October {bookingSelection.day}, 2023</p>
+                      <p className="mb-0 fw-semibold">{bookingSelection.dateLabel || `October ${bookingSelection.day}, 2023`}</p>
                     </div>
                     <div>
                       <p className="small text-secondary text-uppercase mb-1">Time</p>

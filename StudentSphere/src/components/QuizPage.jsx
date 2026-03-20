@@ -294,7 +294,13 @@ function QuizPage() {
                       <div className="result-rank-row"><span>2. Marcus Chen</span><strong>91%</strong></div>
                       <div className="result-rank-row active"><span>4. You (Alex)</span><strong>{resultData.accuracy}%</strong></div>
                     </div>
-                    <button type="button" className="btn btn-light border w-100 mt-3 text-primary fw-semibold">View Full Leaderboard</button>
+                    <button
+                      type="button"
+                      className="btn btn-light border w-100 mt-3 text-primary fw-semibold"
+                      onClick={() => navigate('/leaderboard')}
+                    >
+                      View Full Leaderboard
+                    </button>
                   </div>
                 </div>
 
@@ -302,7 +308,9 @@ function QuizPage() {
                   <div className="card-body p-3 p-md-4">
                     <p className="small text-primary fw-semibold mb-1">Need Help?</p>
                     <p className="small text-secondary mb-3">Unsure on some concepts? Ask a mentor for detailed feedback.</p>
-                    <button type="button" className="btn btn-primary w-100">Connect with Mentors</button>
+                    <button type="button" className="btn btn-primary w-100" onClick={() => navigate('/mentor')}>
+                      Connect with Mentors
+                    </button>
                   </div>
                 </div>
               </div>
