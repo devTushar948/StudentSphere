@@ -1,49 +1,79 @@
-import { useState } from 'react'
-import { NavLink } from 'react-router-dom'
-import { useLocation, useNavigate } from 'react-router-dom'
-import { markUserLoggedIn } from '../utils/auth'
+import { useState } from "react";
+import { NavLink } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { markUserLoggedIn } from "../utils/auth";
+import { rules, useFormValidation } from "../validation/formValidation";
 
 function LoginPage() {
-  const navigate = useNavigate()
-  const location = useLocation()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-  const loginNotice = location.state?.message
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [submitError, setSubmitError] = useState("");
+  const loginNotice = location.state?.message;
 
-  const handleSubmit = (event) => {
-    event.preventDefault()
+  const validationRules = {
+    email: [rules.required("Email is required"), rules.email()],
+    password: [rules.required("Password is required"), rules.minLength(3)],
+    rememberMe: [],
+  };
 
-    const allowedAccounts = [
-      { emails: ['bt@gmail.com', 'bt@gamil.com'], password: '123', role: 'student' },
-      { emails: ['ap@gamil.com'], password: '456', role: 'mentor' },
-      { emails: ['admin@gamil.com', 'admin@studentsphere.com'], password: '999', role: 'admin' },
-    ]
-    const normalizedEmail = email.trim().toLowerCase()
+  const {
+    values,
+    errors,
+    handleChange,
+    handleBlur,
+    handleSubmit,
+    getInputClass,
+  } = useFormValidation({
+    initialValues: {
+      email: "",
+      password: "",
+      rememberMe: false,
+    },
+    validationRules,
+    onSubmit: (formValues) => {
+      const allowedAccounts = [
+        {
+          emails: ["bt@gmail.com", "bt@gamil.com"],
+          password: "123",
+          role: "student",
+        },
+        { emails: ["ap@gamil.com"], password: "456", role: "mentor" },
+        {
+          emails: ["admin@gamil.com", "admin@studentsphere.com"],
+          password: "999",
+          role: "admin",
+        },
+      ];
+      const normalizedEmail = formValues.email.trim().toLowerCase();
 
-    const matchedAccount = allowedAccounts.find(
-      (account) => account.password === password && account.emails.includes(normalizedEmail)
-    )
+      const matchedAccount = allowedAccounts.find(
+        (account) =>
+          account.password === formValues.password &&
+          account.emails.includes(normalizedEmail),
+      );
 
-    if (matchedAccount) {
-      setError('')
-      markUserLoggedIn(matchedAccount.role)
+      if (matchedAccount) {
+        setSubmitError("");
+        markUserLoggedIn(matchedAccount.role);
 
-      let destination = '/profile'
+        let destination = "/profile";
 
-      if (matchedAccount.role === 'mentor') {
-        destination = '/mentor/dr-sarah-jenkins'
-      } else if (matchedAccount.role === 'admin') {
-        destination = '/admin/dashboard'
+        if (matchedAccount.role === "mentor") {
+          destination = "/mentor/dr-sarah-jenkins";
+        } else if (matchedAccount.role === "admin") {
+          destination = "/admin/dashboard";
+        }
+
+        destination = location.state?.from || destination;
+        navigate(destination, { replace: true });
+        return;
       }
 
-      destination = location.state?.from || destination
-      navigate(destination, { replace: true })
-      return
-    }
-
-    setError('Invalid credentials. Use bt@gamil.com / 123 (student), ap@gamil.com / 456 (mentor), or admin@gamil.com / 999 (admin).')
-  }
+      setSubmitError(
+        "Invalid credentials. Use bt@gamil.com / 123 (student), ap@gamil.com / 456 (mentor), or admin@gamil.com / 999 (admin).",
+      );
+    },
+  });
 
   return (
     <main className="login-layout">
@@ -55,7 +85,10 @@ function LoginPage() {
             className="login-art-image"
           />
           <h1 className="login-art-title">Unlock Your Potential</h1>
-          <p className="login-art-subtitle">Join thousands of students managing their academic journey with ease and precision.</p>
+          <p className="login-art-subtitle">
+            Join thousands of students managing their academic journey with ease
+            and precision.
+          </p>
         </div>
       </section>
 
@@ -65,46 +98,76 @@ function LoginPage() {
             <span className="student-brand-icon">✦</span> Student Sphere
           </p>
           <h2 className="login-title">Welcome back</h2>
-          <p className="login-subtitle">Enter your credentials to access your student dashboard</p>
+          <p className="login-subtitle">
+            Enter your credentials to access your student dashboard
+          </p>
 
-          {loginNotice && <p className="small text-primary mb-3">{loginNotice}</p>}
+          {loginNotice && (
+            <p className="small text-primary mb-3">{loginNotice}</p>
+          )}
 
-          <form className="d-grid gap-3" onSubmit={handleSubmit}>
+          <form className="d-grid gap-3" onSubmit={handleSubmit} noValidate>
             <div>
               <label className="form-label login-label">Email Address</label>
               <input
                 type="email"
-                className="form-control login-input"
+                name="email"
+                className={getInputClass("email", "form-control login-input")}
                 placeholder="student@university.edu"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                required
+                value={values.email}
+                onChange={handleChange}
+                onBlur={handleBlur}
               />
+              {errors.email && (
+                <div className="invalid-feedback d-block small text-danger">
+                  {errors.email}
+                </div>
+              )}
             </div>
 
             <div>
               <label className="form-label login-label">Password</label>
               <input
                 type="password"
-                className="form-control login-input"
+                name="password"
+                className={getInputClass(
+                  "password",
+                  "form-control login-input",
+                )}
                 placeholder="••••••••"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
+                value={values.password}
+                onChange={handleChange}
+                onBlur={handleBlur}
               />
+              {errors.password && (
+                <div className="invalid-feedback d-block small text-danger">
+                  {errors.password}
+                </div>
+              )}
             </div>
 
             <div className="d-flex justify-content-between align-items-center login-meta-row">
               <label className="d-flex align-items-center gap-2 small text-secondary">
-                <input type="checkbox" className="form-check-input m-0" />
+                <input
+                  type="checkbox"
+                  name="rememberMe"
+                  className="form-check-input m-0"
+                  checked={values.rememberMe}
+                  onChange={handleChange}
+                />
                 Remember me
               </label>
-              <NavLink to="/forgot-password" className="btn btn-link p-0 small text-decoration-none fw-semibold">
+              <NavLink
+                to="/forgot-password"
+                className="btn btn-link p-0 small text-decoration-none fw-semibold"
+              >
                 Forgot Password?
               </NavLink>
             </div>
 
-            {error && <p className="small text-danger mb-0">{error}</p>}
+            {submitError && (
+              <p className="small text-danger mb-0">{submitError}</p>
+            )}
 
             <button type="submit" className="btn login-submit-btn">
               Sign In →
@@ -127,21 +190,30 @@ function LoginPage() {
           </form>
 
           <div className="small text-secondary mt-4 mb-2">
-            <p className="mb-1">Student: <strong>bt@gamil.com</strong> / <strong>123</strong></p>
-            <p className="mb-1">Mentor: <strong>ap@gamil.com</strong> / <strong>456</strong></p>
-            <p className="mb-0">Admin: <strong>admin@gamil.com</strong> / <strong>999</strong></p>
+            <p className="mb-1">
+              Student: <strong>bt@gamil.com</strong> / <strong>123</strong>
+            </p>
+            <p className="mb-1">
+              Mentor: <strong>ap@gamil.com</strong> / <strong>456</strong>
+            </p>
+            <p className="mb-0">
+              Admin: <strong>admin@gamil.com</strong> / <strong>999</strong>
+            </p>
           </div>
 
           <p className="login-create-account mb-0">
-            Don't have an account?{' '}
-            <NavLink to="/register" className="fw-semibold text-decoration-none">
+            Don't have an account?{" "}
+            <NavLink
+              to="/register"
+              className="fw-semibold text-decoration-none"
+            >
               Create Account
             </NavLink>
           </p>
         </div>
       </section>
     </main>
-  )
+  );
 }
 
-export default LoginPage
+export default LoginPage;

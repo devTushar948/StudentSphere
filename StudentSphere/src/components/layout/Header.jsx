@@ -1,24 +1,37 @@
-import { NavLink } from 'react-router-dom'
-import { getUserRole, isAuthenticated } from '../../utils/auth'
+import { NavLink } from "react-router-dom";
+import { getUserRole, isAuthenticated } from "../../utils/auth";
 
 const navLinks = [
-  { to: '/home', label: 'Home' },
-  { to: '/quiz', label: 'Quiz Arena' },
-  { to: '/ideas-hub', label: 'Ideas Hub' },
-  { to: '/leaderboard', label: 'Leaderboard' },
-  { to: '/mentor', label: 'Mentors' },
-]
+  { to: "/home", label: "Home" },
+  { to: "/quiz", label: "Quiz Arena" },
+  { to: "/ideas-hub", label: "Ideas Hub" },
+  { to: "/leaderboard", label: "Leaderboard" },
+  { to: "/mentor", label: "Mentors" },
+];
 
-function Header({ variant = 'main', showSearch = false, searchPlaceholder = 'Search...', showRegister = true }) {
-  const userIsAuthenticated = isAuthenticated()
-  const userRole = userIsAuthenticated ? getUserRole() : 'student'
-  const profilePath = userRole === 'admin' ? '/admin/dashboard' : userRole === 'mentor' ? '/mentor/dr-sarah-jenkins' : '/profile'
+function Header({
+  variant = "main",
+  showSearch = false,
+  searchPlaceholder = "Search...",
+  showRegister = true,
+}) {
+  const userIsAuthenticated = isAuthenticated();
+  const userRole = userIsAuthenticated ? getUserRole() : "student";
+  const profilePath =
+    userRole === "admin"
+      ? "/admin/dashboard"
+      : userRole === "mentor"
+        ? "/mentor/dr-sarah-jenkins"
+        : "/profile";
 
-  if (variant === 'auth') {
+  if (variant === "auth") {
     return (
       <header className="bg-white border-bottom">
         <div className="container py-3 d-flex justify-content-between align-items-center">
-          <NavLink className="h4 mb-0 text-decoration-none text-primary fw-bold" to="/home">
+          <NavLink
+            className="h4 mb-0 text-decoration-none text-primary fw-bold"
+            to="/home"
+          >
             StudentSphere
           </NavLink>
           <div className="d-flex gap-2">
@@ -31,10 +44,10 @@ function Header({ variant = 'main', showSearch = false, searchPlaceholder = 'Sea
           </div>
         </div>
       </header>
-    )
+    );
   }
 
-  if (variant === 'quiz') {
+  if (variant === "quiz") {
     return (
       <header className="quiz-header border-bottom bg-white">
         <div className="container-fluid px-3 px-md-4 py-3">
@@ -42,16 +55,23 @@ function Header({ variant = 'main', showSearch = false, searchPlaceholder = 'Sea
             <div className="col-12 col-lg-3 d-flex align-items-center gap-2">
               <div className="logo-mark" aria-hidden="true"></div>
               <div>
-                <NavLink to="/home" className="h5 mb-0 fw-bold text-dark text-decoration-none d-inline-block">
+                <NavLink
+                  to="/home"
+                  className="h5 mb-0 fw-bold text-dark text-decoration-none d-inline-block"
+                >
                   Student Sphere
                 </NavLink>
-                <p className="small mb-0 text-secondary">Programming Level 1: Fundamentals</p>
+                <p className="small mb-0 text-secondary">
+                  Programming Level 1: Fundamentals
+                </p>
               </div>
             </div>
 
             <div className="col-12 col-lg-6">
               <div className="d-flex justify-content-between align-items-center mb-1">
-                <span className="small fw-semibold text-uppercase quiz-primary">Quiz Progress</span>
+                <span className="small fw-semibold text-uppercase quiz-primary">
+                  Quiz Progress
+                </span>
                 <span className="small text-secondary">Question 4 of 15</span>
               </div>
               <div
@@ -62,29 +82,42 @@ function Header({ variant = 'main', showSearch = false, searchPlaceholder = 'Sea
                 aria-valuemin="0"
                 aria-valuemax="100"
               >
-                <div className="progress-bar quiz-progress" style={{ width: '27%' }}></div>
+                <div
+                  className="progress-bar quiz-progress"
+                  style={{ width: "27%" }}
+                ></div>
               </div>
             </div>
 
             <div className="col-12 col-lg-3 d-flex justify-content-lg-end align-items-center gap-2">
-              <button type="button" className="btn btn-light border timer-pill fw-semibold">
+              <button
+                type="button"
+                className="btn btn-light border timer-pill fw-semibold"
+              >
                 <span className="me-1">◷</span> 12 : 45
               </button>
-              <NavLink to={profilePath} className="btn btn-light border px-3" aria-label="Go to profile">
+              <NavLink
+                to={profilePath}
+                className="btn btn-light border px-3"
+                aria-label="Go to profile"
+              >
                 ⚙
               </NavLink>
             </div>
           </div>
         </div>
       </header>
-    )
+    );
   }
 
   return (
     <nav className="navbar navbar-expand-lg bg-white border-bottom sticky-top student-nav">
       <div className="container py-2">
-        <NavLink className="navbar-brand fw-bold student-brand d-flex align-items-center gap-2" to="/home">
-          <span className="student-brand-icon">✦</span>
+        <NavLink
+          className="navbar-brand fw-bold student-brand d-flex align-items-center gap-2"
+          to="/home"
+        >
+          <span className="student-brand-icon">S</span>
           <span>Student Sphere</span>
         </NavLink>
 
@@ -107,7 +140,7 @@ function Header({ variant = 'main', showSearch = false, searchPlaceholder = 'Sea
                 <NavLink
                   to={item.to}
                   className={({ isActive }) =>
-                    `nav-link px-1 px-lg-2 small fw-medium ${isActive ? 'active text-primary fw-semibold' : 'text-secondary'}`
+                    `nav-link px-1 px-lg-2 small fw-medium ${isActive ? "active text-primary fw-semibold" : "text-secondary"}`
                   }
                 >
                   {item.label}
@@ -125,10 +158,18 @@ function Header({ variant = 'main', showSearch = false, searchPlaceholder = 'Sea
                 aria-label={searchPlaceholder}
               />
             )}
-            <button type="button" className="btn btn-sm icon-btn" aria-label="Notifications">
+            <button
+              type="button"
+              className="btn btn-sm icon-btn"
+              aria-label="Notifications"
+            >
               🔔
             </button>
-            <NavLink to="/messages" className="btn btn-sm icon-btn d-inline-flex align-items-center justify-content-center" aria-label="Messages">
+            <NavLink
+              to="/messages"
+              className="btn btn-sm icon-btn d-inline-flex align-items-center justify-content-center"
+              aria-label="Messages"
+            >
               💬
             </NavLink>
             {!showSearch && showRegister && !userIsAuthenticated && (
@@ -136,12 +177,18 @@ function Header({ variant = 'main', showSearch = false, searchPlaceholder = 'Sea
                 Login
               </NavLink>
             )}
-            {userIsAuthenticated && <NavLink to={profilePath} className="profile-dot" aria-label="Profile" />}
+            {userIsAuthenticated && (
+              <NavLink
+                to={profilePath}
+                className="profile-dot"
+                aria-label="Profile"
+              />
+            )}
           </div>
         </div>
       </div>
     </nav>
-  )
+  );
 }
 
-export default Header
+export default Header;

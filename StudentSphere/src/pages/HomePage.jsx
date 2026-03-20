@@ -1,69 +1,109 @@
-import Header from '../components/layout/Header'
-import Footer from '../components/layout/Footer'
-import { NavLink } from 'react-router-dom'
+import Header from "../components/layout/Header";
+import Footer from "../components/layout/Footer";
+import { NavLink } from "react-router-dom";
 
 const highlights = [
-  { icon: '⚡', title: 'Quiz Battles', subtitle: 'Real-time competition', tone: 'hl-blue' },
-  { icon: '👥', title: 'Community', subtitle: 'Connect with peers', tone: 'hl-violet' },
-  { icon: '💡', title: 'Expert Feedback', subtitle: 'Improve your ideas', tone: 'hl-green' },
-  { icon: '📚', title: 'Skills', subtitle: 'Growth tracking', tone: 'hl-amber' },
-]
+  {
+    icon: "⚡",
+    title: "Quiz Battles",
+    subtitle: "Real-time competition",
+    tone: "hl-blue",
+  },
+  {
+    icon: "👥",
+    title: "Community",
+    subtitle: "Connect with peers",
+    tone: "hl-violet",
+  },
+  {
+    icon: "💡",
+    title: "Expert Feedback",
+    subtitle: "Improve your ideas",
+    tone: "hl-green",
+  },
+  {
+    icon: "📚",
+    title: "Skills",
+    subtitle: "Growth tracking",
+    tone: "hl-amber",
+  },
+];
 
 const quizCards = [
-  { icon: '</>', title: 'Programming', count: '45 Active Quizzes' },
-  { icon: 'Σ', title: 'Mathematics', count: '32 Active Quizzes' },
-  { icon: '⚗', title: 'Science', count: '28 Active Quizzes' },
-  { icon: '▣', title: 'Technology', count: '50 Active Quizzes' },
-  { icon: '▤', title: 'General Knowledge', count: '20 Active Quizzes' },
-]
+  {
+    icon: "</>",
+    title: "Programming",
+    slug: "programming",
+    count: "45 Active Quizzes",
+  },
+  {
+    icon: "Σ",
+    title: "Mathematics",
+    slug: "mathematics",
+    count: "32 Active Quizzes",
+  },
+  { icon: "⚗", title: "Science", slug: "science", count: "28 Active Quizzes" },
+  {
+    icon: "▣",
+    title: "Technology",
+    slug: "technology",
+    count: "50 Active Quizzes",
+  },
+  {
+    icon: "▤",
+    title: "General Knowledge",
+    slug: "general-knowledge",
+    count: "20 Active Quizzes",
+  },
+];
 
 const ideas = [
   {
-    tag: 'Sustainability',
-    time: '2 hours ago',
-    title: 'Solar Powered Campus',
-    text: 'A proposal to install transparent solar panels on all library windows to power nighttime lighting and device charging stations...',
-    author: 'Alex Rivera',
+    tag: "Sustainability",
+    time: "2 hours ago",
+    title: "Solar Powered Campus",
+    text: "A proposal to install transparent solar panels on all library windows to power nighttime lighting and device charging stations...",
+    author: "Alex Rivera",
     comments: 24,
   },
   {
-    tag: 'EdTech',
-    time: '5 hours ago',
-    title: 'AI Peer Review System',
-    text: 'Implementing an automated initial screening for student essays that focuses on grammar and structure before peer review begins...',
-    author: 'Sarah Chen',
+    tag: "EdTech",
+    time: "5 hours ago",
+    title: "AI Peer Review System",
+    text: "Implementing an automated initial screening for student essays that focuses on grammar and structure before peer review begins...",
+    author: "Sarah Chen",
     comments: 12,
   },
   {
-    tag: 'Wellness',
-    time: '1 day ago',
-    title: 'Mindfulness Zones',
-    text: 'Creating dedicated silent zones in common areas where students can meditate or practice breathing exercises without screens...',
-    author: 'Liam Smith',
+    tag: "Wellness",
+    time: "1 day ago",
+    title: "Mindfulness Zones",
+    text: "Creating dedicated silent zones in common areas where students can meditate or practice breathing exercises without screens...",
+    author: "Liam Smith",
     comments: 56,
   },
-]
+];
 
 const mentors = [
   {
-    name: 'Dr. Robert Vance',
-    role: 'Data Science Expert',
+    name: "Dr. Robert Vance",
+    role: "Data Science Expert",
     quote:
-      'The ideas shared in the Sphere are incredibly forward-thinking. I love seeing students apply theoretical knowledge to real-world problems.',
+      "The ideas shared in the Sphere are incredibly forward-thinking. I love seeing students apply theoretical knowledge to real-world problems.",
   },
   {
-    name: 'Emma Thompson',
-    role: 'Startup Strategist',
+    name: "Emma Thompson",
+    role: "Startup Strategist",
     quote:
-      'Effective collaboration is the hallmark of modern innovation. Student Sphere provides the perfect incubator for these young minds.',
+      "Effective collaboration is the hallmark of modern innovation. Student Sphere provides the perfect incubator for these young minds.",
   },
   {
-    name: 'Prof. Alan Turing II',
-    role: 'Computer Architecture',
+    name: "Prof. Alan Turing II",
+    role: "Computer Architecture",
     quote:
-      'Continuous testing via the Quiz Arena ensures that foundational knowledge stays sharp. It is a great habit for any aspiring developer.',
+      "Continuous testing via the Quiz Arena ensures that foundational knowledge stays sharp. It is a great habit for any aspiring developer.",
   },
-]
+];
 
 function HomePage() {
   return (
@@ -80,13 +120,21 @@ function HomePage() {
                 and <span>Share Ideas</span>
               </h1>
               <p className="text-secondary mb-4 home-subtitle">
-                The ultimate collaborative platform for students. Challenge yourself with expert quizzes, showcase your innovative ideas, and grow with mentor guidance.
+                The ultimate collaborative platform for students. Challenge
+                yourself with expert quizzes, showcase your innovative ideas,
+                and grow with mentor guidance.
               </p>
               <div className="d-flex flex-wrap gap-3">
-                <NavLink to="/quiz" className="btn btn-primary px-4 py-2 shadow-sm">
+                <NavLink
+                  to="/quiz"
+                  className="btn btn-primary px-4 py-2 shadow-sm"
+                >
                   Start Quiz
                 </NavLink>
-                <NavLink to="/ideas-hub" className="btn btn-light border px-4 py-2 text-primary">
+                <NavLink
+                  to="/ideas-hub"
+                  className="btn btn-light border px-4 py-2 text-primary"
+                >
                   Explore Ideas
                 </NavLink>
               </div>
@@ -109,9 +157,13 @@ function HomePage() {
           <div className="row g-3">
             {highlights.map((item) => (
               <div className="col-12 col-sm-6 col-lg-3" key={item.title}>
-                <div className={`card border-0 rounded-4 h-100 highlight-card ${item.tone}`}>
+                <div
+                  className={`card border-0 rounded-4 h-100 highlight-card ${item.tone}`}
+                >
                   <div className="card-body text-center py-4">
-                    <div className="highlight-icon mx-auto mb-2">{item.icon}</div>
+                    <div className="highlight-icon mx-auto mb-2">
+                      {item.icon}
+                    </div>
                     <h3 className="h6 fw-bold mb-1">{item.title}</h3>
                     <p className="small text-secondary mb-0">{item.subtitle}</p>
                   </div>
@@ -127,9 +179,14 @@ function HomePage() {
           <div className="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-4">
             <div>
               <h2 className="fw-bold mb-1">Quiz Arena</h2>
-              <p className="small text-secondary mb-0">Test your knowledge across diverse subjects</p>
+              <p className="small text-secondary mb-0">
+                Test your knowledge across diverse subjects
+              </p>
             </div>
-            <NavLink to="/quiz" className="small fw-semibold text-decoration-none">
+            <NavLink
+              to="/quiz"
+              className="small fw-semibold text-decoration-none"
+            >
               View All Quizzes →
             </NavLink>
           </div>
@@ -141,7 +198,10 @@ function HomePage() {
                     <div className="quiz-icon mb-3">{quiz.icon}</div>
                     <h3 className="h6 fw-bold mb-1">{quiz.title}</h3>
                     <p className="small text-secondary mb-3">{quiz.count}</p>
-                    <NavLink to="/quiz" className="btn btn-light border text-primary btn-sm w-100 fw-semibold">
+                    <NavLink
+                      to={`/quiz/category/${quiz.slug}`}
+                      className="btn btn-light border text-primary btn-sm w-100 fw-semibold"
+                    >
                       Start Quiz
                     </NavLink>
                   </div>
@@ -157,9 +217,14 @@ function HomePage() {
           <div className="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-4">
             <div>
               <h2 className="fw-bold mb-1">Ideas Hub</h2>
-              <p className="small text-secondary mb-0">Where creativity meets constructive feedback</p>
+              <p className="small text-secondary mb-0">
+                Where creativity meets constructive feedback
+              </p>
             </div>
-            <NavLink to="/ideas-hub/submit" className="btn btn-primary btn-sm px-3">
+            <NavLink
+              to="/ideas-hub/submit"
+              className="btn btn-primary btn-sm px-3"
+            >
               Post Your Idea
             </NavLink>
           </div>
@@ -189,7 +254,9 @@ function HomePage() {
       <section className="py-5 leaderboard-section text-white border-bottom">
         <div className="container text-center">
           <h2 className="fw-bold mb-1">Top Performers</h2>
-          <p className="small text-white-50 mb-5">Celebrating excellence and dedication</p>
+          <p className="small text-white-50 mb-5">
+            Celebrating excellence and dedication
+          </p>
           <div className="row justify-content-center align-items-end g-3 mb-4">
             <div className="col-4 col-md-2">
               <div className="podium-box p-3 rank-2">
@@ -232,8 +299,12 @@ function HomePage() {
                 <div className="card border-0 rounded-4 shadow-sm h-100">
                   <div className="card-body">
                     <h3 className="h6 fw-bold mb-1">{mentor.name}</h3>
-                    <p className="small text-primary fw-semibold mb-3">{mentor.role}</p>
-                    <p className="small text-secondary mb-0">“{mentor.quote}”</p>
+                    <p className="small text-primary fw-semibold mb-3">
+                      {mentor.role}
+                    </p>
+                    <p className="small text-secondary mb-0">
+                      “{mentor.quote}”
+                    </p>
                   </div>
                 </div>
               </div>
@@ -245,13 +316,24 @@ function HomePage() {
       <section className="py-5 bg-body-tertiary border-bottom">
         <div className="container">
           <div className="cta-card text-white text-center rounded-4 py-5 px-3 px-md-5 shadow-lg mx-auto">
-            <h2 className="fw-bold mb-3">Join Student Sphere and start your learning journey today</h2>
-            <p className="text-white-50 mb-4">Become part of a global community of curious learners and innovators.</p>
+            <h2 className="fw-bold mb-3">
+              Join Student Sphere and start your learning journey today
+            </h2>
+            <p className="text-white-50 mb-4">
+              Become part of a global community of curious learners and
+              innovators.
+            </p>
             <div className="d-flex flex-wrap justify-content-center gap-2">
-              <NavLink to="/register" className="btn btn-light text-primary fw-semibold px-4">
+              <NavLink
+                to="/register"
+                className="btn btn-light text-primary fw-semibold px-4"
+              >
                 Join as Student
               </NavLink>
-              <NavLink to="/quiz" className="btn btn-outline-light fw-semibold px-4">
+              <NavLink
+                to="/quiz"
+                className="btn btn-outline-light fw-semibold px-4"
+              >
                 Explore Quizzes
               </NavLink>
             </div>
@@ -261,7 +343,7 @@ function HomePage() {
 
       <Footer variant="main" />
     </div>
-  )
+  );
 }
 
-export default HomePage
+export default HomePage;

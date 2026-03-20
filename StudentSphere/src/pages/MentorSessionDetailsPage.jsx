@@ -1,61 +1,91 @@
-import { NavLink, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { useState } from 'react'
-import Header from '../components/layout/Header'
-import Footer from '../components/layout/Footer'
+import { NavLink, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useState } from "react";
+import Header from "../components/layout/Header";
+import Footer from "../components/layout/Footer";
+import { rules, useFormValidation } from "../validation/formValidation";
 
 const mentorFallback = {
-  name: 'Sarah Jenkins',
-  role: 'Senior Product Designer @ Meta',
-  rating: '4.9',
+  name: "Sarah Jenkins",
+  role: "Senior Product Designer @ Meta",
+  rating: "4.9",
   reviews: 124,
-  image: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=300&q=80',
-}
+  image:
+    "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=300&q=80",
+};
 
 function formatSlugName(slug) {
-  return (slug || '')
-    .split('-')
+  return (slug || "")
+    .split("-")
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ')
+    .join(" ");
 }
 
 function MentorSessionDetailsPage() {
-  const navigate = useNavigate()
-  const location = useLocation()
-  const { mentorSlug } = useParams()
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { mentorSlug } = useParams();
 
   const bookingSelection = location.state?.bookingSelection || {
     day: 24,
-    dateLabel: 'October 24, 2023',
-    time: '10:00 AM - 11:00 AM',
-  }
+    dateLabel: "October 24, 2023",
+    time: "10:00 AM - 11:00 AM",
+  };
 
   const mentor = location.state?.mentor || {
     ...mentorFallback,
     name: formatSlugName(mentorSlug) || mentorFallback.name,
-  }
+  };
 
-  const [goal, setGoal] = useState('')
-  const [topics, setTopics] = useState('')
-  const [tool, setTool] = useState('Google Meet')
-  const [attachmentName, setAttachmentName] = useState('')
+  const [submitMessage, setSubmitMessage] = useState("");
 
-  const handleProceedToPayment = () => {
-    navigate(`/mentor/${mentorSlug}/book-session/payment`, {
-      state: {
-        mentor,
-        bookingSelection,
-        sessionDetails: {
-          goal,
-          topics,
-          tool,
-          attachmentName,
-          durationMinutes: 60,
-          sessionFee: 50,
-        },
-      },
-    })
-  }
+  const validationRules = {
+    goal: [rules.required("Please select your session goal")],
+    topics: [
+      rules.required("Please describe your questions or topics"),
+      rules.minLength(10, "Please provide at least 10 characters"),
+      rules.maxLength(2000, "Topics cannot exceed 2000 characters"),
+    ],
+    tool: [rules.required("Please select a communication tool")],
+  };
+
+  const {
+    values,
+    errors,
+    handleChange,
+    handleBlur,
+    handleSubmit,
+    getInputClass,
+  } = useFormValidation({
+    initialValues: {
+      goal: "",
+      topics: "",
+      tool: "Google Meet",
+      attachmentName: "",
+    },
+    validationRules,
+    onSubmit: (formValues) => {
+      setSubmitMessage("");
+      try {
+        navigate(`/mentor/${mentorSlug}/book-session/payment`, {
+          state: {
+            mentor,
+            bookingSelection,
+            sessionDetails: {
+              goal: formValues.goal,
+              topics: formValues.topics,
+              tool: formValues.tool,
+              attachmentName: formValues.attachmentName,
+              durationMinutes: 60,
+              sessionFee: 50,
+            },
+          },
+        });
+      } catch {
+        setSubmitMessage("Failed to proceed. Please try again.");
+      }
+    },
+  });
 
   return (
     <div className="mentor-session-details-page bg-body-tertiary min-vh-100 d-flex flex-column">
@@ -64,9 +94,19 @@ function MentorSessionDetailsPage() {
       <main className="py-4 py-md-5 flex-grow-1">
         <div className="container">
           <p className="small text-secondary mb-3">
-            <NavLink to="/mentor" className="text-decoration-none text-secondary">Mentors</NavLink>
+            <NavLink
+              to="/mentor"
+              className="text-decoration-none text-secondary"
+            >
+              Mentors
+            </NavLink>
             <span className="mx-2">›</span>
-            <NavLink to={`/mentor/${mentorSlug}`} className="text-decoration-none text-secondary">{mentor.name}</NavLink>
+            <NavLink
+              to={`/mentor/${mentorSlug}`}
+              className="text-decoration-none text-secondary"
+            >
+              {mentor.name}
+            </NavLink>
             <span className="mx-2">›</span>
             <span className="text-primary fw-semibold">Session Details</span>
           </p>
@@ -92,50 +132,133 @@ function MentorSessionDetailsPage() {
 
               <div className="card border-0 shadow-sm session-form-card">
                 <div className="card-body p-3 p-md-4 p-xl-5">
-                  <h1 className="h3 fw-bold mb-2">Tell {mentor.name.split(' ')[0]} about your session</h1>
+                  <h1 className="h3 fw-bold mb-2">
+                    Tell {mentor.name.split(" ")[0]} about your session
+                  </h1>
                   <p className="small text-secondary mb-4">
-                    Providing clear context helps your mentor prepare and ensures you get the most out of your time together.
+                    Providing clear context helps your mentor prepare and
+                    ensures you get the most out of your time together.
                   </p>
 
-                  <form className="d-grid gap-3">
+                  <form
+                    className="d-grid gap-3"
+                    onSubmit={handleSubmit}
+                    noValidate
+                  >
+                    {submitMessage && (
+                      <div className="alert alert-danger mb-0">
+                        {submitMessage}
+                      </div>
+                    )}
+
                     <div>
-                      <label className="form-label session-label">What is your primary goal for this session?</label>
-                      <select className="form-select session-input" value={goal} onChange={(event) => setGoal(event.target.value)}>
+                      <label className="form-label session-label">
+                        What is your primary goal for this session?
+                      </label>
+                      <select
+                        name="goal"
+                        className={getInputClass(
+                          "goal",
+                          "form-select session-input",
+                        )}
+                        value={values.goal}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                      >
                         <option value="">Select a goal</option>
                         <option>Interview preparation</option>
                         <option>Project architecture review</option>
                         <option>Career roadmap guidance</option>
                         <option>Portfolio feedback</option>
                       </select>
+                      {errors.goal && (
+                        <div className="invalid-feedback d-block small mt-2">
+                          {errors.goal}
+                        </div>
+                      )}
                     </div>
 
                     <div>
-                      <label className="form-label session-label">Specific Questions or Topics</label>
+                      <label className="form-label session-label">
+                        Specific Questions or Topics
+                      </label>
                       <textarea
-                        className="form-control session-input"
+                        name="topics"
+                        className={getInputClass(
+                          "topics",
+                          "form-control session-input",
+                        )}
                         rows="4"
                         placeholder="List specific questions or describe the project you'd like to discuss..."
-                        value={topics}
-                        onChange={(event) => setTopics(event.target.value)}
+                        value={values.topics}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
                       ></textarea>
+                      {errors.topics && (
+                        <div className="invalid-feedback d-block small mt-2">
+                          {errors.topics}
+                        </div>
+                      )}
                     </div>
 
                     <div>
-                      <label className="form-label session-label">Preferred Communication Tool</label>
-                      <select className="form-select session-input" value={tool} onChange={(event) => setTool(event.target.value)}>
+                      <label className="form-label session-label">
+                        Preferred Communication Tool
+                      </label>
+                      <select
+                        name="tool"
+                        className={getInputClass(
+                          "tool",
+                          "form-select session-input",
+                        )}
+                        value={values.tool}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                      >
                         <option>Google Meet</option>
                         <option>Zoom</option>
                         <option>Microsoft Teams</option>
                       </select>
+                      {errors.tool && (
+                        <div className="invalid-feedback d-block small mt-2">
+                          {errors.tool}
+                        </div>
+                      )}
                     </div>
 
                     <div>
-                      <label className="form-label session-label">Attachments (Resume, Portfolio, Project Files)</label>
-                      <button type="button" className="btn session-upload-box w-100" onClick={() => setAttachmentName('session-notes.pdf')}>
+                      <label className="form-label session-label">
+                        Attachments (Resume, Portfolio, Project Files)
+                      </label>
+                      <button
+                        type="button"
+                        className="btn session-upload-box w-100"
+                        onClick={() => {
+                          const newAttachment = values.attachmentName
+                            ? ""
+                            : "session-notes.pdf";
+                          handleChange({
+                            target: {
+                              name: "attachmentName",
+                              value: newAttachment,
+                            },
+                          });
+                        }}
+                      >
                         Click to upload or drag and drop
-                        <small>{attachmentName || 'PDF, DOCX, or ZIP (max 10MB)'}</small>
+                        <small>
+                          {values.attachmentName ||
+                            "PDF, DOCX, or ZIP (max 10MB)"}
+                        </small>
                       </button>
                     </div>
+
+                    <button
+                      type="submit"
+                      className="btn btn-primary w-100 mt-3"
+                    >
+                      Proceed to Payment
+                    </button>
                   </form>
                 </div>
               </div>
@@ -146,33 +269,49 @@ function MentorSessionDetailsPage() {
                 <div className="card-body p-3 p-md-4">
                   <h2 className="h5 fw-bold mb-3">Booking Summary</h2>
                   <div className="d-flex align-items-center gap-2 mb-3 pb-3 border-bottom">
-                    <img src={mentor.image} alt={mentor.name} className="session-summary-avatar" />
+                    <img
+                      src={mentor.image}
+                      alt={mentor.name}
+                      className="session-summary-avatar"
+                    />
                     <div>
                       <p className="mb-0 fw-semibold">{mentor.name}</p>
                       <p className="small text-secondary mb-0">{mentor.role}</p>
-                      <p className="small text-primary mb-0">★ {mentor.rating} ({mentor.reviews} reviews)</p>
+                      <p className="small text-primary mb-0">
+                        ★ {mentor.rating} ({mentor.reviews} reviews)
+                      </p>
                     </div>
                   </div>
 
                   <div className="d-grid gap-3 mb-3">
                     <div>
-                      <p className="small text-secondary text-uppercase mb-1">Date</p>
-                      <p className="mb-0 fw-semibold">{bookingSelection.dateLabel || `October ${bookingSelection.day}, 2023`}</p>
+                      <p className="small text-secondary text-uppercase mb-1">
+                        Date
+                      </p>
+                      <p className="mb-0 fw-semibold">
+                        {bookingSelection.dateLabel ||
+                          `October ${bookingSelection.day}, 2023`}
+                      </p>
                     </div>
                     <div>
-                      <p className="small text-secondary text-uppercase mb-1">Time</p>
-                      <p className="mb-0 fw-semibold">{bookingSelection.time} (EST)</p>
+                      <p className="small text-secondary text-uppercase mb-1">
+                        Time
+                      </p>
+                      <p className="mb-0 fw-semibold">
+                        {bookingSelection.time} (EST)
+                      </p>
                     </div>
                     <div>
-                      <p className="small text-secondary text-uppercase mb-1">Price</p>
+                      <p className="small text-secondary text-uppercase mb-1">
+                        Price
+                      </p>
                       <p className="mb-0 fw-semibold">$45.00 / hour</p>
                     </div>
                   </div>
 
-                  <button type="button" className="btn btn-primary w-100" onClick={handleProceedToPayment}>
-                    Proceed to Payment
-                  </button>
-                  <p className="small text-secondary text-center mb-0 mt-2">You won't be charged yet</p>
+                  <p className="small text-secondary text-center mb-0">
+                    Fill the details above and click Proceed to Payment
+                  </p>
                 </div>
               </div>
 
@@ -180,7 +319,8 @@ function MentorSessionDetailsPage() {
                 <div className="card-body p-3 p-md-4">
                   <p className="fw-semibold text-primary mb-1">Need help?</p>
                   <p className="small text-secondary mb-0">
-                    Check our Booking Guide for tips on how to prepare for your first mentorship session.
+                    Check our Booking Guide for tips on how to prepare for your
+                    first mentorship session.
                   </p>
                 </div>
               </div>
@@ -188,7 +328,11 @@ function MentorSessionDetailsPage() {
           </div>
 
           <div className="mt-4">
-            <button type="button" className="btn btn-light border" onClick={() => navigate(`/mentor/${mentorSlug}/book-session`)}>
+            <button
+              type="button"
+              className="btn btn-light border"
+              onClick={() => navigate(`/mentor/${mentorSlug}/book-session`)}
+            >
               ← Back to Calendar
             </button>
           </div>
@@ -197,7 +341,7 @@ function MentorSessionDetailsPage() {
 
       <Footer variant="main" />
     </div>
-  )
+  );
 }
 
-export default MentorSessionDetailsPage
+export default MentorSessionDetailsPage;

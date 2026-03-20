@@ -1,48 +1,55 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { rules, useFormValidation } from "../validation/formValidation";
 
 function ResetPasswordPage() {
-  const navigate = useNavigate()
-  const [newPassword, setNewPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const [error, setError] = useState('')
+  const navigate = useNavigate();
 
-  const hasMinLength = newPassword.length >= 8
-  const hasUppercase = /[A-Z]/.test(newPassword)
-  const hasLowercase = /[a-z]/.test(newPassword)
-  const hasNumber = /\d/.test(newPassword)
-  const hasSpecial = /[^A-Za-z0-9]/.test(newPassword)
+  const validationRules = {
+    newPassword: [
+      rules.required("New password is required"),
+      rules.strongPassword(),
+    ],
+    confirmPassword: [
+      rules.required("Please confirm your new password"),
+      rules.matchField("newPassword", "Passwords do not match"),
+    ],
+  };
 
-  const handleReset = (event) => {
-    event.preventDefault()
+  const {
+    values,
+    errors,
+    handleChange,
+    handleBlur,
+    handleSubmit,
+    getInputClass,
+  } = useFormValidation({
+    initialValues: {
+      newPassword: "",
+      confirmPassword: "",
+    },
+    validationRules,
+    onSubmit: (formValues) => {
+      window.alert(
+        "Password reset successfully. Please sign in with your new password.",
+      );
+      navigate("/login", { replace: true });
+    },
+  });
 
-    if (!newPassword || !confirmPassword) {
-      setError('Please fill all password fields.')
-      return
-    }
-
-    if (newPassword !== confirmPassword) {
-      setError('Passwords do not match.')
-      return
-    }
-
-    if (!(hasMinLength && hasUppercase && hasLowercase && hasNumber && hasSpecial)) {
-      setError('Please meet all security requirements before continuing.')
-      return
-    }
-
-    setError('')
-    window.alert('Password reset successfully. Please sign in with your new password.')
-    navigate('/login', { replace: true })
-  }
+  const hasMinLength = values.newPassword.length >= 8;
+  const hasUppercase = /[A-Z]/.test(values.newPassword);
+  const hasLowercase = /[a-z]/.test(values.newPassword);
+  const hasNumber = /\d/.test(values.newPassword);
+  const hasSpecial = /[^A-Za-z0-9]/.test(values.newPassword);
 
   const checklist = [
-    { label: '8+ characters', ok: hasMinLength },
-    { label: 'Uppercase letter', ok: hasUppercase },
-    { label: 'Lowercase letter', ok: hasLowercase },
-    { label: 'One number', ok: hasNumber },
-    { label: 'Special character', ok: hasSpecial },
-  ]
+    { label: "8+ characters", ok: hasMinLength },
+    { label: "Uppercase letter", ok: hasUppercase },
+    { label: "Lowercase letter", ok: hasLowercase },
+    { label: "One number", ok: hasNumber },
+    { label: "Special character", ok: hasSpecial },
+  ];
 
   return (
     <main className="forgot-layout">
@@ -55,7 +62,8 @@ function ResetPasswordPage() {
           />
           <h1 className="forgot-art-title">Secure Your Account</h1>
           <p className="forgot-art-subtitle">
-            Create a strong password to keep your academic data safe and private. Join thousands of students securing their future.
+            Create a strong password to keep your academic data safe and
+            private. Join thousands of students securing their future.
           </p>
         </div>
       </section>
@@ -67,56 +75,94 @@ function ResetPasswordPage() {
           </p>
 
           <h2 className="forgot-title">Reset Password</h2>
-          <p className="forgot-subtitle">Please enter your new security credentials below</p>
+          <p className="forgot-subtitle">
+            Please enter your new security credentials below
+          </p>
 
-          <form className="d-grid gap-3" onSubmit={handleReset}>
+          <form className="d-grid gap-3" onSubmit={handleSubmit} noValidate>
             <div>
               <label className="form-label login-label">New Password</label>
               <input
                 type="password"
-                className="form-control login-input"
+                name="newPassword"
+                className={getInputClass(
+                  "newPassword",
+                  "form-control login-input",
+                )}
                 placeholder="Enter your new password"
-                value={newPassword}
-                onChange={(event) => setNewPassword(event.target.value)}
-                required
+                value={values.newPassword}
+                onChange={handleChange}
+                onBlur={handleBlur}
               />
+              {errors.newPassword && (
+                <div className="invalid-feedback d-block small text-danger">
+                  {errors.newPassword}
+                </div>
+              )}
             </div>
 
             <div>
-              <label className="form-label login-label">Confirm New Password</label>
+              <label className="form-label login-label">
+                Confirm New Password
+              </label>
               <input
                 type="password"
-                className="form-control login-input"
+                name="confirmPassword"
+                className={getInputClass(
+                  "confirmPassword",
+                  "form-control login-input",
+                )}
                 placeholder="Re-enter your new password"
-                value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-                required
+                value={values.confirmPassword}
+                onChange={handleChange}
+                onBlur={handleBlur}
               />
+              {errors.confirmPassword && (
+                <div className="invalid-feedback d-block small text-danger">
+                  {errors.confirmPassword}
+                </div>
+              )}
             </div>
 
             <div className="reset-checklist-box">
-              <p className="mb-2 fw-bold reset-checklist-title">Security Checklist</p>
+              <p className="mb-2 fw-bold reset-checklist-title">
+                Security Checklist
+              </p>
               <div className="row g-2">
                 {checklist.map((item) => (
                   <div className="col-6" key={item.label}>
-                    <p className={`mb-0 reset-check-item ${item.ok ? 'ok' : ''}`}>○ {item.label}</p>
+                    <p
+                      className={`mb-0 reset-check-item ${item.ok ? "ok" : ""}`}
+                    >
+                      ○ {item.label}
+                    </p>
                   </div>
                 ))}
               </div>
             </div>
 
-            {error && <p className="small text-danger mb-0">{error}</p>}
+            {errors.newPassword && (
+              <div className="invalid-feedback d-block small text-danger">
+                {errors.newPassword}
+              </div>
+            )}
 
-            <button type="submit" className="btn login-submit-btn">Reset Password</button>
+            <button type="submit" className="btn login-submit-btn">
+              Reset Password
+            </button>
           </form>
 
-          <button type="button" className="btn btn-link text-decoration-none fw-semibold forgot-back-btn" onClick={() => navigate('/login')}>
+          <button
+            type="button"
+            className="btn btn-link text-decoration-none fw-semibold forgot-back-btn"
+            onClick={() => navigate("/login")}
+          >
             ← Back to Sign In
           </button>
         </div>
       </section>
     </main>
-  )
+  );
 }
 
-export default ResetPasswordPage
+export default ResetPasswordPage;
