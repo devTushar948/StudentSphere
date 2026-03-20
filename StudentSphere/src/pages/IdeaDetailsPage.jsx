@@ -24,6 +24,7 @@ const ideaDetails = {
     ],
     author: {
       name: 'Liam Carter',
+      slug: 'liam-carter',
       role: 'MSc Artificial Intelligence',
       note:
         'Passionate about leveraging machine learning to build inclusive educational tools for the next generation of thinkers.',
@@ -47,6 +48,7 @@ const fallbackIdea = {
   features: ['Feature details will be updated soon.'],
   author: {
     name: 'Student Author',
+    slug: 'project-author',
     role: 'Innovation Lab',
     note: 'Author details are coming soon.',
     image: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=240&q=80',
@@ -151,7 +153,7 @@ function IdeaDetailsPage() {
                     </div>
                   </div>
                   <p className="small text-secondary mb-3">{idea.author.note}</p>
-                  <button type="button" className="btn btn-primary w-100">Contact Author</button>
+                  <NavLink to={`/profile/${idea.author.slug}`} className="btn btn-primary w-100">Contact Author</NavLink>
                 </div>
               </div>
 
@@ -168,7 +170,7 @@ function IdeaDetailsPage() {
                     <div className="idea-mentor-row"><span>Dr. Sarah Chen</span><small>ML Engineering</small></div>
                   </div>
 
-                  <button type="button" className="btn btn-light border w-100 mt-3">View All Mentors</button>
+                  <NavLink to="/mentor" className="btn btn-light border w-100 mt-3">View All Mentors</NavLink>
                 </div>
               </div>
 

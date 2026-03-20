@@ -84,7 +84,7 @@ function QuizArenaPage() {
     if (shouldLogin) {
       navigate('/login', {
         state: {
-          from: '/quiz',
+          from: '/quiz/category/programming',
           message: 'Please login to play quizzes.',
         },
       })
@@ -108,7 +108,7 @@ function QuizArenaPage() {
               Challenge yourself with professionally curated quizzes across diverse academic disciplines and track your progress.
             </p>
             <div className="d-flex flex-wrap justify-content-center gap-2">
-              <NavLink to="/quiz/session" onClick={handleQuizStart} className="btn btn-primary px-4">
+              <NavLink to="/quiz/category/programming" onClick={handleQuizStart} className="btn btn-primary px-4">
                 Start Your First Quiz
               </NavLink>
               <NavLink to="/leaderboard" className="btn btn-light border px-4">

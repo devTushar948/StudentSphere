@@ -4,6 +4,16 @@ import { NavLink, useNavigate, useParams } from 'react-router-dom'
 import { markUserLoggedOut } from '../utils/auth'
 
 const publicProfilesBySlug = {
+  'liam-carter': {
+    name: 'Liam Carter',
+    bio: 'MSc AI student building inclusive learning systems for neurodivergent students.',
+    image: 'https://images.unsplash.com/photo-1568602471122-7832951cc4c5?auto=format&fit=crop&w=320&q=80',
+    university: 'Stanford University',
+    field: 'Artificial Intelligence',
+    year: 'Graduate Student',
+    email: 'liam.carter@stanford.edu',
+    phone: '+1 (555) 214-8073',
+  },
   'alex-rivera': {
     name: 'Alex Rivera',
     bio: 'EdTech researcher focused on inclusive AI solutions for student learning.',
