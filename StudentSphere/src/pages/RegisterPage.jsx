@@ -80,22 +80,86 @@ function RegisterPage() {
       acceptTerms: false,
     },
     validationRules,
-    onSubmit: (formValues) => {
+    onSubmit: async (formValues) => {
       setSubmitMessage("");
       setSubmitError("");
       try {
-        // Here you would typically send data to backend
-        console.log("Form submitted:", formValues);
+        // Prepare form data with file upload
+        const formData = new FormData();
+        formData.append("name", formValues.fullName);
+        formData.append("email", formValues.email);
+        formData.append("password", formValues.password);
+        formData.append("phone_no", formValues.phoneNumber);
+
+        if (formValues.profileImage) {
+          formData.append("profile_pic", formValues.profileImage);
+        }
+
+        if (role === "student") {
+          formData.append("college", formValues.university);
+          const yearMap = {
+            Freshman: 1,
+            Sophomore: 2,
+            Junior: 3,
+            Senior: 4,
+          };
+          formData.append("year_of_study", yearMap[formValues.yearOfStudy]);
+        } else {
+          formData.append("primary_expertise", formValues.primaryExpertise);
+          const experienceMap = {
+            "1-2 years": 2,
+            "3+ years": 3,
+            "5+ years": 5,
+            "10+ years": 10,
+          };
+          formData.append(
+            "years_of_experience",
+            experienceMap[formValues.yearsOfExperience],
+          );
+          formData.append(
+            "current_organization",
+            formValues.currentOrganization,
+          );
+        }
+
+        // Call the appropriate API endpoint
+        const endpoint =
+          role === "student"
+            ? "/api/students/register"
+            : "/api/mentors/register";
+
+        const response = await fetch(endpoint, {
+          method: "POST",
+          body: formData,
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          setSubmitError(data.message || `Failed to register as ${role}`);
+          return;
+        }
+
         setSubmitMessage(
           `Account created successfully as ${role}! Redirecting to login...`,
         );
+
+        // Store token if provided
+        if (data.token) {
+          localStorage.setItem("token", data.token);
+          localStorage.setItem("userRole", role);
+        }
+
         // Reset form after successful submission
         setTimeout(() => {
           resetForm();
           setRole("student");
+          // You can redirect to login or dashboard here
+          // navigate("/login");
         }, 1500);
       } catch (error) {
-        setSubmitError(error.message || "Failed to create account");
+        setSubmitError(error.message || `Failed to create ${role} account`);
+        console.error("Registration error:", error);
       }
     },
   });

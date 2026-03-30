@@ -1,54 +1,62 @@
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import HomePage from './pages/HomePage'
-import IdeasHubPage from './pages/IdeasHubPage'
-import IdeaDetailsPage from './pages/IdeaDetailsPage'
-import IdeaDiscussionPage from './pages/IdeaDiscussionPage'
-import SubmitIdeaPage from './pages/SubmitIdeaPage'
-import AdminDashboardPage from './pages/AdminDashboardPage'
-import AdminUserManagePage from './pages/AdminUserManagePage'
-import AdminEditUserPage from './pages/AdminEditUserPage'
-import AdminQuizzesPage from './pages/AdminQuizzesPage'
-import AdminAddQuizPage from './pages/AdminAddQuizPage'
-import AdminEditQuizPage from './pages/AdminEditQuizPage'
-import AdminIdeasPage from './pages/AdminIdeasPage'
-import AdminEditIdeaPage from './pages/AdminEditIdeaPage'
-import AdminProfilePage from './pages/AdminProfilePage'
-import AdminProfileEditPage from './pages/AdminProfileEditPage'
-import ProfilePage from './pages/ProfilePage'
-import LeaderboardPage from './pages/LeaderboardPage'
-import EditProfilePage from './pages/EditProfilePage'
-import QuizArenaPage from './pages/QuizArenaPage'
-import QuizScreenPage from './pages/QuizScreenPage'
-import QuizCategoryPage from './pages/QuizCategoryPage'
-import LoginPage from './pages/LoginPage'
-import ForgotPasswordPage from './pages/ForgotPasswordPage'
-import CheckEmailPage from './pages/CheckEmailPage'
-import ResetPasswordPage from './pages/ResetPasswordPage'
-import AdminResetPasswordPage from './pages/AdminResetPasswordPage'
-import RegisterPage from './pages/RegisterPage'
-import MentorPage from './pages/MentorPage'
-import MentorProfilePage from './pages/MentorProfilePage'
-import MentorSessionBookingPage from './pages/MentorSessionBookingPage'
-import MentorSessionDetailsPage from './pages/MentorSessionDetailsPage'
-import MentorSessionPaymentPage from './pages/MentorSessionPaymentPage'
-import MessagesPage from './pages/MessagesPage'
-import { getUserRole, isAuthenticated } from './utils/auth'
-import './App.css'
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
+import HomePage from "./pages/HomePage";
+import IdeasHubPage from "./pages/IdeasHubPage";
+import IdeaDetailsPage from "./pages/IdeaDetailsPage";
+import IdeaDiscussionPage from "./pages/IdeaDiscussionPage";
+import SubmitIdeaPage from "./pages/SubmitIdeaPage";
+import AdminDashboardPage from "./pages/AdminDashboardPage";
+import AdminUserManagePage from "./pages/AdminUserManagePage";
+import AdminEditUserPage from "./pages/AdminEditUserPage";
+import AdminQuizzesPage from "./pages/AdminQuizzesPage";
+import AdminAddQuizPage from "./pages/AdminAddQuizPage";
+import AdminEditQuizPage from "./pages/AdminEditQuizPage";
+import AdminIdeasPage from "./pages/AdminIdeasPage";
+import AdminEditIdeaPage from "./pages/AdminEditIdeaPage";
+import AdminProfilePage from "./pages/AdminProfilePage";
+import AdminProfileEditPage from "./pages/AdminProfileEditPage";
+import ProfilePage from "./pages/ProfilePage";
+import LeaderboardPage from "./pages/LeaderboardPage";
+import EditProfilePage from "./pages/EditProfilePage";
+import QuizArenaPage from "./pages/QuizArenaPage";
+import QuizScreenPage from "./pages/QuizScreenPage";
+import QuizCategoryPage from "./pages/QuizCategoryPage";
+import LoginPage from "./pages/LoginPage";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import CheckEmailPage from "./pages/CheckEmailPage";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
+import AdminResetPasswordPage from "./pages/AdminResetPasswordPage";
+import RegisterPage from "./pages/RegisterPage";
+import StudentRegisterPage from "./pages/StudentRegisterPage";
+import MentorRegisterPage from "./pages/MentorRegisterPage";
+import MentorPage from "./pages/MentorPage";
+import MentorProfilePage from "./pages/MentorProfilePage";
+import MentorSessionBookingPage from "./pages/MentorSessionBookingPage";
+import MentorSessionDetailsPage from "./pages/MentorSessionDetailsPage";
+import MentorSessionPaymentPage from "./pages/MentorSessionPaymentPage";
+import MessagesPage from "./pages/MessagesPage";
+import { getUserRole, isAuthenticated } from "./utils/auth";
+import "./App.css";
 
 function getDefaultRouteForRole(role) {
-  if (role === 'admin') {
-    return '/admin/dashboard'
+  if (role === "admin") {
+    return "/admin/dashboard";
   }
 
-  if (role === 'mentor') {
-    return '/mentor/dr-sarah-jenkins'
+  if (role === "mentor") {
+    return "/mentor/dr-sarah-jenkins";
   }
 
-  return '/profile'
+  return "/profile";
 }
 
-function ProtectedRoute({ children, message = 'Please login to continue.' }) {
-  const location = useLocation()
+function ProtectedRoute({ children, message = "Please login to continue." }) {
+  const location = useLocation();
 
   if (!isAuthenticated()) {
     return (
@@ -60,14 +68,14 @@ function ProtectedRoute({ children, message = 'Please login to continue.' }) {
           message,
         }}
       />
-    )
+    );
   }
 
-  return children
+  return children;
 }
 
 function RoleProtectedRoute({ children, allowedRoles }) {
-  const location = useLocation()
+  const location = useLocation();
 
   if (!isAuthenticated()) {
     return (
@@ -76,18 +84,18 @@ function RoleProtectedRoute({ children, allowedRoles }) {
         replace
         state={{
           from: location.pathname,
-          message: 'Please login to continue.',
+          message: "Please login to continue.",
         }}
       />
-    )
+    );
   }
 
-  const role = getUserRole()
+  const role = getUserRole();
   if (!allowedRoles.includes(role)) {
-    return <Navigate to={getDefaultRouteForRole(role)} replace />
+    return <Navigate to={getDefaultRouteForRole(role)} replace />;
   }
 
-  return children
+  return children;
 }
 
 function App() {
@@ -98,7 +106,10 @@ function App() {
         <Route path="/home" element={<HomePage />} />
         <Route path="/ideas-hub" element={<IdeasHubPage />} />
         <Route path="/ideas-hub/:ideaSlug" element={<IdeaDetailsPage />} />
-        <Route path="/ideas-hub/:ideaSlug/discussion" element={<IdeaDiscussionPage />} />
+        <Route
+          path="/ideas-hub/:ideaSlug/discussion"
+          element={<IdeaDiscussionPage />}
+        />
         <Route
           path="/ideas-hub/submit"
           element={
@@ -110,7 +121,7 @@ function App() {
         <Route
           path="/admin/dashboard"
           element={
-            <RoleProtectedRoute allowedRoles={['admin']}>
+            <RoleProtectedRoute allowedRoles={["admin"]}>
               <AdminDashboardPage />
             </RoleProtectedRoute>
           }
@@ -118,7 +129,7 @@ function App() {
         <Route
           path="/admin/users"
           element={
-            <RoleProtectedRoute allowedRoles={['admin']}>
+            <RoleProtectedRoute allowedRoles={["admin"]}>
               <AdminUserManagePage />
             </RoleProtectedRoute>
           }
@@ -126,7 +137,7 @@ function App() {
         <Route
           path="/admin/users/:userId/edit"
           element={
-            <RoleProtectedRoute allowedRoles={['admin']}>
+            <RoleProtectedRoute allowedRoles={["admin"]}>
               <AdminEditUserPage />
             </RoleProtectedRoute>
           }
@@ -134,7 +145,7 @@ function App() {
         <Route
           path="/admin/quizzes"
           element={
-            <RoleProtectedRoute allowedRoles={['admin']}>
+            <RoleProtectedRoute allowedRoles={["admin"]}>
               <AdminQuizzesPage />
             </RoleProtectedRoute>
           }
@@ -142,7 +153,7 @@ function App() {
         <Route
           path="/admin/quizzes/new"
           element={
-            <RoleProtectedRoute allowedRoles={['admin']}>
+            <RoleProtectedRoute allowedRoles={["admin"]}>
               <AdminAddQuizPage />
             </RoleProtectedRoute>
           }
@@ -150,7 +161,7 @@ function App() {
         <Route
           path="/admin/quizzes/:quizId/edit"
           element={
-            <RoleProtectedRoute allowedRoles={['admin']}>
+            <RoleProtectedRoute allowedRoles={["admin"]}>
               <AdminEditQuizPage />
             </RoleProtectedRoute>
           }
@@ -158,7 +169,7 @@ function App() {
         <Route
           path="/admin/ideas"
           element={
-            <RoleProtectedRoute allowedRoles={['admin']}>
+            <RoleProtectedRoute allowedRoles={["admin"]}>
               <AdminIdeasPage />
             </RoleProtectedRoute>
           }
@@ -166,7 +177,7 @@ function App() {
         <Route
           path="/admin/ideas/:ideaId/edit"
           element={
-            <RoleProtectedRoute allowedRoles={['admin']}>
+            <RoleProtectedRoute allowedRoles={["admin"]}>
               <AdminEditIdeaPage />
             </RoleProtectedRoute>
           }
@@ -174,7 +185,7 @@ function App() {
         <Route
           path="/admin/profile"
           element={
-            <RoleProtectedRoute allowedRoles={['admin']}>
+            <RoleProtectedRoute allowedRoles={["admin"]}>
               <AdminProfilePage />
             </RoleProtectedRoute>
           }
@@ -182,7 +193,7 @@ function App() {
         <Route
           path="/admin/profile/edit"
           element={
-            <RoleProtectedRoute allowedRoles={['admin']}>
+            <RoleProtectedRoute allowedRoles={["admin"]}>
               <AdminProfileEditPage />
             </RoleProtectedRoute>
           }
@@ -200,7 +211,10 @@ function App() {
         />
         <Route path="/edit-profile" element={<EditProfilePage />} />
         <Route path="/quiz" element={<QuizArenaPage />} />
-        <Route path="/quiz/category/:categorySlug" element={<QuizCategoryPage />} />
+        <Route
+          path="/quiz/category/:categorySlug"
+          element={<QuizCategoryPage />}
+        />
         <Route
           path="/quiz/session"
           element={
@@ -244,16 +258,30 @@ function App() {
         />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-        <Route path="/forgot-password/check-email" element={<CheckEmailPage />} />
+        <Route
+          path="/forgot-password/check-email"
+          element={<CheckEmailPage />}
+        />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
-        <Route path="/admin/reset-password" element={<AdminResetPasswordPage />} />
-        <Route path="/admin/reset-password/:token" element={<AdminResetPasswordPage />} />
-        <Route path="/register" element={<RegisterPage />} />
+        <Route
+          path="/admin/reset-password"
+          element={<AdminResetPasswordPage />}
+        />
+        <Route
+          path="/admin/reset-password/:token"
+          element={<AdminResetPasswordPage />}
+        />
+        <Route
+          path="/register"
+          element={<Navigate to="/register-student" replace />}
+        />
+        <Route path="/register-student" element={<StudentRegisterPage />} />
+        <Route path="/register-mentor" element={<MentorRegisterPage />} />
         <Route path="*" element={<Navigate to="/home" replace />} />
       </Routes>
     </BrowserRouter>
-  )
+  );
 }
 
-export default App
+export default App;

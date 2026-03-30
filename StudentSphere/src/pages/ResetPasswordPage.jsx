@@ -1,9 +1,12 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { rules, useFormValidation } from "../validation/formValidation";
 
 function ResetPasswordPage() {
   const navigate = useNavigate();
+  const { token } = useParams();
+  const [submitMessage, setSubmitMessage] = useState("");
+  const [submitError, setSubmitError] = useState("");
 
   const validationRules = {
     newPassword: [
@@ -29,11 +32,53 @@ function ResetPasswordPage() {
       confirmPassword: "",
     },
     validationRules,
-    onSubmit: (formValues) => {
-      window.alert(
-        "Password reset successfully. Please sign in with your new password.",
-      );
-      navigate("/login", { replace: true });
+    onSubmit: async (formValues) => {
+      setSubmitMessage("");
+      setSubmitError("");
+      try {
+        const response = await fetch("/api/auth/reset-password", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            token,
+            password: formValues.newPassword,
+          }),
+        });
+
+        if (!response.ok) {
+          const contentType = response.headers.get("content-type");
+          let errorMessage = "Failed to reset password";
+
+          if (contentType && contentType.includes("application/json")) {
+            try {
+              const data = await response.json();
+              errorMessage = data.message || errorMessage;
+            } catch {
+              errorMessage = `Failed with status ${response.status}`;
+            }
+          } else {
+            errorMessage = `Failed with status ${response.status}`;
+          }
+
+          setSubmitError(errorMessage);
+          return;
+        }
+
+        setSubmitMessage(
+          "Password reset successfully! Redirecting to login...",
+        );
+
+        setTimeout(() => {
+          navigate("/login", { replace: true });
+        }, 2000);
+      } catch (error) {
+        console.error("Reset password error:", error);
+        setSubmitError(
+          error.message || "Failed to reset password. Please try again.",
+        );
+      }
     },
   });
 
@@ -80,6 +125,13 @@ function ResetPasswordPage() {
           </p>
 
           <form className="d-grid gap-3" onSubmit={handleSubmit} noValidate>
+            {submitMessage && (
+              <div className="alert alert-success mb-0">{submitMessage}</div>
+            )}
+            {submitError && (
+              <div className="alert alert-danger mb-0">{submitError}</div>
+            )}
+
             <div>
               <label className="form-label login-label">New Password</label>
               <input
@@ -140,12 +192,6 @@ function ResetPasswordPage() {
                 ))}
               </div>
             </div>
-
-            {errors.newPassword && (
-              <div className="invalid-feedback d-block small text-danger">
-                {errors.newPassword}
-              </div>
-            )}
 
             <button type="submit" className="btn login-submit-btn">
               Reset Password

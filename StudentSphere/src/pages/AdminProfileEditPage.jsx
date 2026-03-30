@@ -8,6 +8,11 @@ function AdminProfileEditPage() {
   const [submitMessage, setSubmitMessage] = useState("");
   const [submitError, setSubmitError] = useState("");
 
+  const handleLogout = () => {
+    markUserLoggedOut();
+    navigate("/home", { replace: true });
+  };
+
   const validationRules = {
     fullName: [
       rules.required("Full name is required"),
