@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
-import { markUserLoggedOut } from '../utils/auth'
+import { getToken, markUserLoggedOut } from '../utils/auth'
 
 const statCards = [
   {
@@ -34,6 +35,38 @@ const statCards = [
 
 function AdminDashboardPage() {
   const navigate = useNavigate()
+  const [adminName, setAdminName] = useState('Admin')
+  const [adminRole, setAdminRole] = useState('Admin')
+
+  useEffect(() => {
+    const fetchAdminProfile = async () => {
+      try {
+        const token = getToken()
+        if (!token) return
+
+        const response = await fetch('/api/admins/profile', {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        })
+
+        const data = await response.json()
+        if (!response.ok) return
+
+        const profile = data.admin || {}
+        setAdminName(profile.name || 'Admin')
+
+        const normalizedRole = profile.role
+          ? `${profile.role.charAt(0).toUpperCase()}${profile.role.slice(1)}`
+          : 'Admin'
+        setAdminRole(normalizedRole)
+      } catch (error) {
+        // Keep fallback identity in case profile request fails.
+      }
+    }
+
+    fetchAdminProfile()
+  }, [])
 
   const handleLogout = () => {
     markUserLoggedOut()
@@ -65,12 +98,12 @@ function AdminDashboardPage() {
           <div className="admin-user-box">
             <img
               src="https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=120&q=80"
-              alt="Dr. Julian Vance"
+              alt={adminName}
               className="admin-user-avatar"
             />
             <div>
-              <p className="mb-0 fw-semibold small">Dr. Julian Vance</p>
-              <p className="mb-0 small text-secondary">Super Admin</p>
+              <p className="mb-0 fw-semibold small">{adminName}</p>
+              <p className="mb-0 small text-secondary">{adminRole}</p>
             </div>
           </div>
           <button type="button" className="btn btn-outline-danger w-100 mt-2" onClick={handleLogout}>
@@ -90,7 +123,7 @@ function AdminDashboardPage() {
 
         <main className="admin-content p-4">
           <h1 className="fw-bold mb-1">Dashboard Overview</h1>
-          <p className="text-secondary mb-4">Welcome back, Dr. Vance. Here's what's happening today.</p>
+          <p className="text-secondary mb-4">Welcome back, {adminName}. Here's what's happening today.</p>
 
           <div className="row g-3">
             {statCards.map((card) => (

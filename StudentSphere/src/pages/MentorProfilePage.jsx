@@ -1,7 +1,8 @@
+import { useEffect, useState } from 'react'
 import { NavLink, useNavigate, useParams } from 'react-router-dom'
+import { getToken, getUserRole, markUserLoggedOut } from '../utils/auth'
 import Header from '../components/layout/Header'
 import Footer from '../components/layout/Footer'
-import { markUserLoggedOut } from '../utils/auth'
 
 const mentorProfiles = {
   'dr-sarah-jenkins': {
@@ -11,55 +12,278 @@ const mentorProfiles = {
     tags: ['Python', 'System Design', 'Career Coaching', 'React'],
     rating: '4.9',
     reviewsCount: 124,
-  },
-  'marcus-chen': {
-    name: 'Marcus Chen',
-    title: 'Lead Product Designer @ Airbnb',
-    subtitle: '7+ Years Experience in UX strategy',
-    tags: ['UX', 'Product Thinking', 'Design Systems', 'Portfolio'],
-    rating: '4.8',
-    reviewsCount: 98,
-  },
-  'aisha-khan': {
-    name: 'Aisha Khan',
-    title: 'Data Scientist @ Meta',
-    subtitle: '6+ Years Experience in machine learning',
-    tags: ['Python', 'SQL', 'ML', 'Career Growth'],
-    rating: '5.0',
-    reviewsCount: 152,
+    about: [
+      'I am a passionate engineering mentor dedicated to building scalable web architectures and helping the next generation of developers find their path in tech.',
+      'I’ve seen how the right guidance can accelerate a career by years.',
+    ],
+    experience: [
+      {
+        title: 'Senior Software Engineer',
+        organization: 'TechCorp',
+        type: 'Full-time',
+        duration: 'Jan 2020 - Present · 4 yrs 3 mos',
+        description: 'Leading the core API and infrastructure team. Architecture design for high-load systems handling 50k+ requests per second.',
+      },
+      {
+        title: 'Software Engineer II',
+        organization: 'Streamly Systems',
+        type: 'Full-time',
+        duration: 'Jun 2017 - Dec 2019 · 2 yrs 7 mos',
+        description: 'Full-stack development using React and Node.js. Optimized database queries resulting in a 30% performance boost.',
+      },
+    ],
+    education: {
+      degree: 'B.S. in Computer Science',
+      institute: 'Stanford University',
+      note: 'Graduated 2017 · GPA 3.9/4.0',
+    },
+    mentorshipAreas: [
+      {
+        title: 'Career Guidance',
+        description: 'Resume reviews, interview prep, coding & behavioral, and career path planning.',
+      },
+      {
+        title: 'Technical Deep Dives',
+        description: 'System design mock interviews, code reviews, and deep dives into Python/React/Node.js.',
+      },
+      {
+        title: 'Leadership & Strategy',
+        description: 'Navigating team dynamics, managing stakeholders, and moving into senior roles.',
+      },
+    ],
+    pricing: [
+      { label: '1:1 Intro Call (30m)', price: '$40' },
+      { label: 'Standard Session (1h)', price: '$75' },
+      { label: 'Monthly Retainer', price: '$250/mo' },
+    ],
+    reviews: [
+      {
+        quote: 'Alex helped me prep for my Google interview. His system design insights were exactly what I needed.',
+        name: 'Sarah Jenkins',
+        role: 'CS Junior @ MIT',
+      },
+      {
+        quote: 'Extremely patient and thorough. He didn’t just give me answers but helped me think through complex problems.',
+        name: 'David Chen',
+        role: 'Junior Developer @ Startup',
+      },
+    ],
   },
 }
 
 const defaultMentor = {
-  name: 'Alex Rivera',
-  title: 'Senior Software Engineer @ TechCorp',
-  subtitle: '8+ Years Experience in scalable systems',
-  tags: ['Python', 'System Design', 'Career Coaching', 'React'],
-  rating: '4.9',
-  reviewsCount: 124,
+  name: 'Mentor Profile',
+  title: 'Mentor',
+  subtitle: 'Not available yet',
+  tags: [],
+  rating: null,
+  reviewsCount: null,
+  about: [],
+  experience: [],
+  education: null,
+  mentorshipAreas: [],
+  pricing: [],
+  reviews: [],
 }
 
 function formatSlugName(slug) {
   if (!slug) return ''
   return slug
     .split('-')
+    .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(' ')
+}
+
+function getDisplayValue(value, fallback = 'Not available yet') {
+  if (value === null || value === undefined || value === '') {
+    return fallback
+  }
+
+  return value
+}
+
+function buildMentorProfileModel(mentorData = {}, fallbackName = 'Not available yet') {
+  const specialties = Array.isArray(mentorData.specialties)
+    ? mentorData.specialties
+    : typeof mentorData.specialties === 'string' && mentorData.specialties.trim()
+      ? mentorData.specialties.split(',').map((item) => item.trim()).filter(Boolean)
+      : []
+
+  const mentorshipAreas = Array.isArray(mentorData.mentorship_areas)
+    ? mentorData.mentorship_areas
+    : Array.isArray(mentorData.mentorshipAreas)
+      ? mentorData.mentorshipAreas
+      : []
+
+  const pricing = mentorData.session_pricing || {}
+
+  const education = mentorData.education || (
+    mentorData.education_institute || mentorData.education_field_of_study || mentorData.education_status
+      ? {
+          institute: mentorData.education_institute || '',
+          field: mentorData.education_field_of_study || '',
+          note: mentorData.education_status || '',
+        }
+      : null
+  )
+
+  const displayTitle = mentorData.professional_title || mentorData.primary_expertise || 'Mentor'
+  const displayCompany = mentorData.current_organization || mentorData.company || ''
+  const displaySubtitle = mentorData.years_of_experience !== undefined && mentorData.years_of_experience !== null
+    ? `${mentorData.years_of_experience}+ Years Experience${displayTitle ? ` in ${displayTitle}` : ''}`
+    : 'Not available yet'
+
+  return {
+    name: mentorData.name || fallbackName,
+    title: displayCompany ? `${displayTitle} @ ${displayCompany}` : displayTitle,
+    subtitle: displaySubtitle,
+    tags: specialties.length > 0 ? specialties : mentorData.primary_expertise ? [mentorData.primary_expertise] : [],
+    rating: mentorData.rating || null,
+    reviewsCount: mentorData.reviewsCount || null,
+    email: mentorData.email || '',
+    phone_no: mentorData.phone_no || '',
+    professional_title: mentorData.professional_title || '',
+    hourly_rate: mentorData.hourly_rate,
+    image: mentorData.profile_pic
+      ? `/uploads/profilePics/${mentorData.profile_pic}`
+      : 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=320&q=80',
+    primary_expertise: mentorData.primary_expertise || '',
+    years_of_experience: mentorData.years_of_experience,
+    current_organization: displayCompany,
+    about: mentorData.bio ? [mentorData.bio] : mentorData.about || [],
+    experience: mentorData.experience && mentorData.experience.length > 0
+      ? mentorData.experience
+      : mentorData.experience_description
+        ? [{
+            title: displayTitle,
+            organization: displayCompany || 'Not available yet',
+            type: 'Full-time',
+            duration: getDisplayValue(mentorData.years_of_experience !== undefined ? `${mentorData.years_of_experience} years` : '', 'Not available yet'),
+            description: mentorData.experience_description,
+          }]
+        : [],
+    education,
+    mentorshipAreas: mentorshipAreas.map((area) => (
+      typeof area === 'string'
+        ? { title: area, description: 'Not available yet' }
+        : area
+    )),
+    pricing: [
+      { label: '1:1 Intro Call (30m)', price: pricing.intro_call_30m ? `₹${pricing.intro_call_30m}` : 'Not available yet' },
+      { label: 'Standard Session (1h)', price: pricing.standard_session_1h ? `₹${pricing.standard_session_1h}` : 'Not available yet' },
+      { label: 'Monthly Retainer', price: pricing.monthly_retainer ? `₹${pricing.monthly_retainer}` : 'Not available yet' },
+    ],
+    session_pricing: pricing,
+    specialties,
+    reviews: mentorData.reviews || [],
+  }
 }
 
 function MentorProfilePage() {
   const navigate = useNavigate()
   const { mentorSlug } = useParams()
+  const isOwnProfile = !mentorSlug || mentorSlug === 'me' || mentorSlug === 'profile'
+  const [mentor, setMentor] = useState(null)
+  const [loading, setLoading] = useState(isOwnProfile)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    if (!isOwnProfile) {
+      const fetchPublicMentor = async () => {
+        try {
+          const response = await fetch(`/api/mentors/${mentorSlug}`)
+
+          if (!response.ok) {
+            const fallbackProfile = mentorProfiles[mentorSlug] || {
+              ...defaultMentor,
+              name: formatSlugName(mentorSlug) || defaultMentor.name,
+            }
+
+            setMentor(fallbackProfile)
+            return
+          }
+
+          const data = await response.json()
+          const mentorData = data.mentor || {}
+
+          setMentor(buildMentorProfileModel(mentorData, 'Not available yet'))
+        } catch (err) {
+          setError(err.message)
+          const fallbackProfile = mentorProfiles[mentorSlug] || {
+            ...defaultMentor,
+            name: formatSlugName(mentorSlug) || defaultMentor.name,
+          }
+          setMentor(fallbackProfile)
+        } finally {
+          setLoading(false)
+        }
+      }
+
+      fetchPublicMentor()
+      return
+    }
+
+    const fetchMentorProfile = async () => {
+      try {
+        const token = getToken()
+        const role = getUserRole()
+
+        if (!token || role !== 'mentor') {
+          navigate('/login')
+          return
+        }
+
+        const response = await fetch('/api/mentors/profile', {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+
+        if (!response.ok) {
+          if (response.status === 401) {
+            navigate('/login')
+          }
+          throw new Error('Failed to fetch mentor profile')
+        }
+
+        const data = await response.json()
+        const mentorData = data.mentor || {}
+
+        setMentor(buildMentorProfileModel(mentorData, 'Not available yet'))
+      } catch (err) {
+        setError(err.message)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchMentorProfile()
+  }, [isOwnProfile, mentorSlug, navigate])
 
   const handleLogout = () => {
     markUserLoggedOut()
     navigate('/home', { replace: true })
   }
 
-  const mentor = mentorProfiles[mentorSlug] || {
-    ...defaultMentor,
-    name: formatSlugName(mentorSlug) || defaultMentor.name,
+  if (loading) {
+    return (
+      <div className="mentor-profile-page bg-body-tertiary min-vh-100 d-flex flex-column">
+        <Header variant="main" />
+        <div className="container py-5 flex-grow-1">
+          <div className="text-center">
+            <div className="spinner-border" role="status">
+              <span className="visually-hidden">Loading...</span>
+            </div>
+            <p className="mt-3 text-secondary">Loading mentor profile...</p>
+          </div>
+        </div>
+      </div>
+    )
   }
+
+  const displayMentor = mentor || defaultMentor
+  const displayName = displayMentor.name || 'Not available yet'
+  const displayImage = displayMentor.image || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=320&q=80'
+  const isVisitor = !isOwnProfile
 
   return (
     <div className="mentor-profile-page bg-body-tertiary min-vh-100 d-flex flex-column">
@@ -72,40 +296,65 @@ function MentorProfilePage() {
             <span className="mx-2">›</span>
             <NavLink to="/mentor" className="text-decoration-none text-secondary">Mentors</NavLink>
             <span className="mx-2">›</span>
-            <span className="text-primary fw-semibold">{mentor.name}</span>
+            <span className="text-primary fw-semibold">{displayName}</span>
           </p>
 
-          <div className="card border-0 shadow-sm mentor-profile-top-card mb-3">
-            <div className="card-body p-3 p-md-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
-              <div className="d-flex align-items-center gap-3">
-                <div className="mentor-profile-avatar-wrap">
-                  <img
-                    src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=320&q=80"
-                    alt={mentor.name}
-                    className="mentor-profile-avatar"
-                  />
-                  <span className="mentor-online-dot"></span>
-                </div>
-                <div>
-                  <div className="d-flex align-items-center gap-2 flex-wrap">
-                    <h1 className="h2 fw-bold mb-0">{mentor.name}</h1>
-                    <span className="mentor-chip">Top Rated Mentor</span>
-                  </div>
-                  <p className="mb-1 text-secondary">{mentor.title} | {mentor.subtitle}</p>
-                  <div className="d-flex flex-wrap gap-2 mentor-tag-list">
-                    {mentor.tags.map((tag) => (
-                      <span className="mentor-tag" key={tag}>{tag}</span>
-                    ))}
-                  </div>
-                </div>
-              </div>
+          {error && (
+            <div className="alert alert-danger" role="alert">
+              {error}
+            </div>
+          )}
 
-              <div className="d-flex flex-column align-items-md-end gap-2">
-                <button type="button" className="btn btn-primary px-4 mentor-book-btn" onClick={() => navigate(`/mentor/${mentorSlug}/book-session`)}>
-                  Book a Session
-                </button>
-                <button type="button" className="btn btn-outline-danger px-4" onClick={handleLogout}>Logout</button>
-                <p className="small text-secondary mb-0">★ {mentor.rating} ({mentor.reviewsCount} reviews)</p>
+          <div className="card border-0 shadow-sm mentor-profile-top-card mb-3">
+            <div className="card-body p-3 p-md-4">
+              <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div className="d-flex align-items-center gap-3 flex-wrap">
+                  <div className="mentor-profile-avatar-wrap">
+                    <img
+                      src={displayImage}
+                      alt={displayName}
+                      className="mentor-profile-avatar"
+                    />
+                    <span className="mentor-online-dot"></span>
+                  </div>
+                  <div>
+                    <div className="d-flex align-items-center gap-2 flex-wrap">
+                      <h1 className="h2 fw-bold mb-0">{displayName}</h1>
+                      {!isVisitor && <span className="mentor-chip">Your Profile</span>}
+                      {isVisitor && <span className="mentor-chip">Top Rated Mentor</span>}
+                    </div>
+                    <p className="mb-1 text-secondary">
+                      {getDisplayValue(displayMentor.title)} | {getDisplayValue(displayMentor.subtitle)}
+                    </p>
+                    <div className="d-flex flex-wrap gap-2 mentor-tag-list">
+                      {(displayMentor.tags && displayMentor.tags.length > 0)
+                        ? displayMentor.tags.map((tag) => (
+                            <span className="mentor-tag" key={tag}>{tag}</span>
+                          ))
+                        : <span className="text-secondary small">Not available yet</span>}
+                    </div>
+                  </div>
+                </div>
+
+                {isOwnProfile ? (
+                  <div className="d-flex align-items-center gap-2">
+                    <NavLink to="/mentor/edit-profile" className="btn btn-primary px-4">
+                      Edit Profile
+                    </NavLink>
+                    <button type="button" className="btn btn-outline-danger" onClick={handleLogout}>
+                      Logout
+                    </button>
+                  </div>
+                ) : (
+                  <div className="d-flex align-items-center gap-2 flex-wrap justify-content-end">
+                    <button type="button" className="btn btn-light border rounded-pill btn-sm">↗</button>
+                    <button type="button" className="btn btn-light border rounded-pill btn-sm">⋯</button>
+                    <span className="small text-secondary">★ {displayMentor.rating || 'N/A'} ({displayMentor.reviewsCount ?? 'N/A'} reviews)</span>
+                    <NavLink to={`/mentor/${mentorSlug}/book-session`} className="btn btn-primary px-4 mentor-book-btn">
+                      Book a Session
+                    </NavLink>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -114,46 +363,99 @@ function MentorProfilePage() {
             <div className="col-12 col-lg-8">
               <div className="card border-0 shadow-sm mentor-profile-card mb-3">
                 <div className="card-body p-3 p-md-4">
+                  <h2 className="h5 fw-bold mb-3">Profile Details</h2>
+                  <div className="row g-3">
+                    <div className="col-12 col-md-6">
+                      <p className="small text-uppercase text-secondary mb-1">Full Name</p>
+                      <p className="mb-3">{getDisplayValue(displayMentor.name)}</p>
+                    </div>
+                    <div className="col-12 col-md-6">
+                      <p className="small text-uppercase text-secondary mb-1">Email</p>
+                      <p className="mb-3">{getDisplayValue(displayMentor.email)}</p>
+                    </div>
+                    <div className="col-12 col-md-6">
+                      <p className="small text-uppercase text-secondary mb-1">Phone Number</p>
+                      <p className="mb-3">{getDisplayValue(displayMentor.phone_no)}</p>
+                    </div>
+                    <div className="col-12 col-md-6">
+                      <p className="small text-uppercase text-secondary mb-1">Company</p>
+                      <p className="mb-3">{getDisplayValue(displayMentor.current_organization)}</p>
+                    </div>
+                    <div className="col-12 col-md-6">
+                      <p className="small text-uppercase text-secondary mb-1">Professional Title</p>
+                      <p className="mb-0">{getDisplayValue(displayMentor.professional_title || displayMentor.primary_expertise)}</p>
+                    </div>
+                    <div className="col-12 col-md-6">
+                      <p className="small text-uppercase text-secondary mb-1">Experience</p>
+                      <p className="mb-0">{displayMentor.years_of_experience !== undefined && displayMentor.years_of_experience !== null ? `${displayMentor.years_of_experience} years` : 'Not available yet'}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="card border-0 shadow-sm mentor-profile-card mb-3">
+                <div className="card-body p-3 p-md-4">
                   <h2 className="h5 fw-bold mb-3">About Me</h2>
-                  <p className="text-secondary mb-3">
-                    I am a passionate engineering mentor dedicated to helping students bridge the gap between theory and real-world systems.
-                    Over the past 8 years, I have mentored learners from first internship prep to senior-level system design.
-                  </p>
-                  <p className="text-secondary mb-0">
-                    My mentorship style is practical, direct, and project-focused. Whether you need roadmap clarity, interview coaching,
-                    or technical depth, I will help you build confidence and measurable progress.
-                  </p>
+                  {displayMentor.about && displayMentor.about.length > 0 ? (
+                    displayMentor.about.map((paragraph) => (
+                      <p className="text-secondary mb-3" key={paragraph}>{paragraph}</p>
+                    ))
+                  ) : (
+                    <p className="text-secondary mb-0">Not available yet</p>
+                  )}
                 </div>
               </div>
 
               <div className="card border-0 shadow-sm mentor-profile-card mb-3">
                 <div className="card-body p-3 p-md-4">
                   <h2 className="h5 fw-bold mb-3">Experience</h2>
-                  <div className="mentor-exp-item">
-                    <h3 className="h6 fw-bold mb-1">Senior Software Engineer</h3>
-                    <p className="small text-primary fw-semibold mb-1">TechCorp · Full-time</p>
-                    <p className="small text-secondary mb-2">Jan 2020 - Present · 4 yrs 3 mos</p>
-                    <p className="text-secondary small mb-0">
-                      Leading distributed backend architecture. Built high-load APIs handling 50k+ requests per second.
-                    </p>
-                  </div>
-                  <div className="mentor-exp-item mt-4">
-                    <h3 className="h6 fw-bold mb-1">Software Engineer II</h3>
-                    <p className="small text-primary fw-semibold mb-1">Streamly Systems · Full-time</p>
-                    <p className="small text-secondary mb-2">Jun 2017 - Dec 2019 · 2 yrs 7 mos</p>
-                    <p className="text-secondary small mb-0">
-                      Developed React and Node.js services and improved query performance by 30%.
-                    </p>
-                  </div>
+                  {displayMentor.experience && displayMentor.experience.length > 0 ? (
+                    displayMentor.experience.map((item) => (
+                      <div className="mentor-exp-item" key={`${item.title}-${item.organization}`}>
+                        <h3 className="h6 fw-bold mb-1">{item.title}</h3>
+                        <p className="small text-primary fw-semibold mb-1">
+                          {item.organization} · {item.type || 'Full-time'}
+                        </p>
+                        <p className="small text-secondary mb-2">{item.duration || 'Not available yet'}</p>
+                        <p className="text-secondary small mb-0">{item.description || 'Not available yet'}</p>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-secondary mb-0">Not available yet</p>
+                  )}
                 </div>
               </div>
 
-              <div className="card border-0 shadow-sm mentor-profile-card">
+              <div className="card border-0 shadow-sm mentor-profile-card mb-3">
                 <div className="card-body p-3 p-md-4">
                   <h2 className="h5 fw-bold mb-3">Education</h2>
-                  <h3 className="h6 fw-bold mb-1">B.S in Computer Science</h3>
-                  <p className="small text-primary fw-semibold mb-1">Stanford University</p>
-                  <p className="small text-secondary mb-0">Graduated 2017 · GPA 3.9/4.0</p>
+                  {displayMentor.education ? (
+                    <>
+                      <h3 className="h6 fw-bold mb-1">{displayMentor.education.degree || displayMentor.education.field || 'Not available yet'}</h3>
+                      <p className="small text-primary fw-semibold mb-1">{displayMentor.education.institute || 'Not available yet'}</p>
+                      <p className="small text-secondary mb-1">{displayMentor.education.note || displayMentor.education.status || 'Not available yet'}</p>
+                      {displayMentor.education.field && (
+                        <p className="small text-secondary mb-0">Field of Study: {displayMentor.education.field}</p>
+                      )}
+                    </>
+                  ) : (
+                    <p className="text-secondary mb-0">Not available yet</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="card border-0 shadow-sm mentor-profile-card mb-3">
+                <div className="card-body p-3 p-md-4">
+                  <h2 className="h5 fw-bold mb-3">Skills & Specialties</h2>
+                  {displayMentor.specialties && displayMentor.specialties.length > 0 ? (
+                    <div className="d-flex flex-wrap gap-2">
+                      {displayMentor.specialties.map((skill) => (
+                        <span className="mentor-tag" key={skill}>{skill}</span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-secondary mb-0">Not available yet</p>
+                  )}
                 </div>
               </div>
             </div>
@@ -161,20 +463,44 @@ function MentorProfilePage() {
             <div className="col-12 col-lg-4">
               <div className="card border-0 shadow-sm mentor-profile-side-card mb-3">
                 <div className="card-body p-3 p-md-4">
+                  <h3 className="h6 fw-bold mb-3">Session Pricing Summary</h3>
+                  <p className="small text-uppercase text-secondary mb-1">Hourly Rate</p>
+                  <p className="mb-2">{displayMentor.hourly_rate ? `₹${displayMentor.hourly_rate}` : 'Not available yet'}</p>
+                  <p className="small text-uppercase text-secondary mb-1">Intro Call (30m)</p>
+                  <p className="mb-2">
+                    {displayMentor.session_pricing?.intro_call_30m
+                      ? `₹${displayMentor.session_pricing.intro_call_30m}`
+                      : 'Not available yet'}
+                  </p>
+                  <p className="small text-uppercase text-secondary mb-1">Standard Session (1h)</p>
+                  <p className="mb-2">
+                    {displayMentor.session_pricing?.standard_session_1h
+                      ? `₹${displayMentor.session_pricing.standard_session_1h}`
+                      : 'Not available yet'}
+                  </p>
+                  <p className="small text-uppercase text-secondary mb-1">Monthly Retainer</p>
+                  <p className="mb-0">
+                    {displayMentor.session_pricing?.monthly_retainer
+                      ? `₹${displayMentor.session_pricing.monthly_retainer}`
+                      : 'Not available yet'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="card border-0 shadow-sm mentor-profile-side-card mb-3">
+                <div className="card-body p-3 p-md-4">
                   <h3 className="h6 fw-bold mb-3">Mentorship Areas</h3>
                   <div className="d-grid gap-2">
-                    <div className="mentor-area-box">
-                      <p className="mb-1 fw-semibold small">Career Guidance</p>
-                      <p className="mb-0 small text-secondary">Resume reviews, interview prep, coding strategy, and career path planning.</p>
-                    </div>
-                    <div className="mentor-area-box">
-                      <p className="mb-1 fw-semibold small">Technical Deep Dives</p>
-                      <p className="mb-0 small text-secondary">System design, practical architecture lessons, and clean code reviews.</p>
-                    </div>
-                    <div className="mentor-area-box">
-                      <p className="mb-1 fw-semibold small">Leadership & Strategy</p>
-                      <p className="mb-0 small text-secondary">Communication, stakeholder management, and growth into senior roles.</p>
-                    </div>
+                    {displayMentor.mentorshipAreas && displayMentor.mentorshipAreas.length > 0 ? (
+                      displayMentor.mentorshipAreas.map((area) => (
+                        <div className="mentor-area-box" key={area.title}>
+                          <p className="mb-1 fw-semibold small">{area.title}</p>
+                          <p className="mb-0 small text-secondary">{area.description || 'Not available yet'}</p>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-secondary mb-0">Not available yet</p>
+                    )}
                   </div>
                 </div>
               </div>
@@ -183,9 +509,16 @@ function MentorProfilePage() {
                 <div className="card-body p-3 p-md-4 text-white">
                   <h3 className="h6 fw-bold mb-3">Session Pricing</h3>
                   <div className="d-grid gap-2 small">
-                    <div className="d-flex justify-content-between"><span>1:1 Intro Call (30m)</span><strong>$40</strong></div>
-                    <div className="d-flex justify-content-between"><span>Standard Session (1h)</span><strong>$75</strong></div>
-                    <div className="d-flex justify-content-between"><span>Monthly Retainer</span><strong>$250/mo</strong></div>
+                    {displayMentor.pricing && displayMentor.pricing.length > 0 ? (
+                      displayMentor.pricing.map((tier) => (
+                        <div className="d-flex justify-content-between" key={tier.label}>
+                          <span>{tier.label}</span>
+                          <strong>{tier.price}</strong>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="mb-0 text-white-50">Not available yet</p>
+                    )}
                   </div>
                 </div>
               </div>
@@ -196,34 +529,50 @@ function MentorProfilePage() {
                     <h3 className="h6 fw-bold mb-0">Student Reviews</h3>
                     <button type="button" className="btn btn-link p-0 small text-decoration-none">View All</button>
                   </div>
-
-                  <div className="mb-3">
-                    <p className="small text-secondary mb-2">
-                      "Alex helped me prep for my Google interview. His system design insight was exactly what I needed."
-                    </p>
-                    <p className="small fw-semibold mb-0">Sarah Jenkins</p>
-                  </div>
-
-                  <div>
-                    <p className="small text-secondary mb-2">
-                      "Extremely patient and thorough. I learned how to approach problems instead of memorizing answers."
-                    </p>
-                    <p className="small fw-semibold mb-0">David Chen</p>
-                  </div>
+                  {displayMentor.reviews && displayMentor.reviews.length > 0 ? (
+                    displayMentor.reviews.map((review) => (
+                      <div className="mb-3" key={`${review.name}-${review.quote}`}>
+                        <p className="small text-secondary mb-2">“{review.quote}”</p>
+                        <p className="small fw-semibold mb-0">{review.name}</p>
+                        <p className="small text-secondary mb-0">{review.role}</p>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-secondary mb-0">Not available yet</p>
+                  )}
                 </div>
               </div>
+
+              {displayMentor.rating && displayMentor.reviewsCount !== null && (
+                <div className="card border-0 shadow-sm mentor-rating-card mb-3 mt-3">
+                  <div className="card-body p-3 p-md-4">
+                    <div className="d-flex align-items-center gap-3">
+                      <div className="mentor-rating-display">
+                        <p className="mentor-rating-score mb-0">{displayMentor.rating}</p>
+                        <p className="mentor-rating-label mb-0">★★★★★</p>
+                      </div>
+                      <div>
+                        <p className="mb-0 fw-semibold">{displayMentor.rating} out of 5 stars</p>
+                        <p className="mb-0 text-secondary small">({displayMentor.reviewsCount} reviews)</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
-          <div className="mt-4">
-            <button type="button" className="btn btn-light border" onClick={() => navigate('/mentor')}>
-              ← Back to Mentors
-            </button>
-          </div>
+          {isVisitor && (
+            <div className="mt-4">
+              <button type="button" className="btn btn-light border" onClick={() => navigate('/mentor')}>
+                ← Back to Mentors
+              </button>
+            </div>
+          )}
         </div>
       </main>
 
-      <Footer variant="main" />
+      <Footer />
     </div>
   )
 }

@@ -1,9 +1,10 @@
+import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import Header from "../components/layout/Header";
 import Footer from "../components/layout/Footer";
 import { isAuthenticated } from "../utils/auth";
 
-const categories = [
+const fallbackCategories = [
   {
     icon: "▹",
     slug: "programming",
@@ -16,8 +17,7 @@ const categories = [
     icon: "Σ",
     slug: "mathematics",
     title: "Mathematics",
-    description:
-      "From Calculus to Linear Algebra, test your logic and numbers.",
+    description: "From Calculus to Linear Algebra, test your logic and numbers.",
     quizzes: "85 QUIZZES",
     tone: "cat-orange",
   },
@@ -25,8 +25,7 @@ const categories = [
     icon: "⚗",
     slug: "science",
     title: "Science",
-    description:
-      "Physics, Chemistry, and Biology essentials for advanced students.",
+    description: "Physics, Chemistry, and Biology essentials for advanced students.",
     quizzes: "150 QUIZZES",
     tone: "cat-green",
   },
@@ -66,8 +65,7 @@ const categories = [
     icon: "◌",
     slug: "history-of-art",
     title: "History of Art",
-    description:
-      "Periods, movements, and key figures that shaped visual culture.",
+    description: "Periods, movements, and key figures that shaped visual culture.",
     quizzes: "38 QUIZZES",
     tone: "cat-pink",
   },
@@ -75,6 +73,36 @@ const categories = [
 
 function QuizArenaPage() {
   const navigate = useNavigate();
+  const [categories, setCategories] = useState(fallbackCategories);
+
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const response = await fetch("/api/quiz-categories");
+        if (!response.ok) {
+          throw new Error("Failed to fetch categories");
+        }
+
+        const data = await response.json();
+        const mappedCategories = (data.categories || []).map((category) => ({
+          icon: category.icon || "◌",
+          slug: category.slug || category.category_name?.toLowerCase().replace(/\s+/g, "-") || "general",
+          title: category.category_name || "General",
+          description: category.description || "Explore quizzes in this category.",
+          quizzes: category.quizzes_label || "0 QUIZZES",
+          tone: category.tone || "cat-blue",
+        }));
+
+        setCategories(mappedCategories);
+      } catch (error) {
+        setCategories(fallbackCategories);
+      }
+    };
+
+    fetchCategories();
+  }, []);
+
+  const firstCategorySlug = categories[0]?.slug || "programming";
 
   const handleQuizStart = (event) => {
     if (isAuthenticated()) {
@@ -89,7 +117,7 @@ function QuizArenaPage() {
     if (shouldLogin) {
       navigate("/login", {
         state: {
-          from: "/quiz/category/programming",
+          from: `/quiz/category/${firstCategorySlug}`,
           message: "Please login to play quizzes.",
         },
       });
@@ -115,7 +143,7 @@ function QuizArenaPage() {
             </p>
             <div className="d-flex flex-wrap justify-content-center gap-2">
               <NavLink
-                to="/quiz/category/programming"
+                to={`/quiz/category/${firstCategorySlug}`}
                 onClick={handleQuizStart}
                 className="btn btn-primary px-4"
               >

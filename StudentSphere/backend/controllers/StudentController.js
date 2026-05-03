@@ -10,7 +10,7 @@ export const registerStudent = async (req,res, next) => {
     console.log("📨 REQUEST BODY:", JSON.stringify(req.body, null, 2));
     console.log("📁 UPLOADED FILE:", req.file ? {filename: req.file.filename, size: req.file.size} : "No file uploaded");
 
-    const { name, email, password, phone_no, college, year_of_study, field_of_study, bio } = req.body;
+    const { name, email, password, phone_no, location, college, year_of_study, field_of_study, bio } = req.body;
 
     // Validate required fields
     if (!name || !email || !password || !phone_no || !college || !year_of_study) {
@@ -32,6 +32,7 @@ export const registerStudent = async (req,res, next) => {
       email: email.toLowerCase().trim(),
       password,
       phone_no: phone_no.trim(),
+      location: location ? location.trim() : null,
       college: college.trim(),
       year_of_study: parseInt(year_of_study),
       field_of_study: field_of_study ? field_of_study.trim() : null,
@@ -58,8 +59,14 @@ export const registerStudent = async (req,res, next) => {
       },
     });
   } catch (error) {
-    console.error("Registration error:", error.name, error.message);
-    
+    console.error("Registration error:", {
+      name: error.name,
+      message: error.message,
+      code: error.code,
+      stack: error.stack,
+      fullError: error,
+    });
+
     if (error.name === "ValidationError") {
       const msgs = Object.values(error.errors).map(e => e.message);
       return res.status(400).json({message: "Validation failed", errors: msgs});
@@ -68,7 +75,10 @@ export const registerStudent = async (req,res, next) => {
       const field = Object.keys(error.keyValue)[0];
       return res.status(400).json({message: `${field} already exists`});
     }
-    res.status(500).json({message: "Registration failed"});
+    res.status(500).json({
+      message: "Registration failed",
+      error: process.env.NODE_ENV === "development" ? error.message : undefined,
+    });
   }
 };
 
@@ -106,14 +116,29 @@ export const getStudentProfile = async (req, res, next) => {
 
 export const updateStudentProfile = async (req, res, next) => {
   try {
+    const student = await Student.findById(req.user.id);
+    if (!student) return res.status(404).json({message: "Student not found"});
+
     const updateData = {};
     if (req.body.name) updateData.name = req.body.name.trim();
+    if (req.body.email) {
+      const nextEmail = req.body.email.trim().toLowerCase();
+      const duplicateStudent = await Student.findOne({ email: nextEmail, _id: { $ne: req.user.id } });
+      if (duplicateStudent) {
+        return res.status(400).json({message: "Email already registered"});
+      }
+      updateData.email = nextEmail;
+    }
     if (req.body.phone_no) updateData.phone_no = req.body.phone_no.trim();
-    if (req.body.bio) updateData.bio = req.body.bio.trim();
+    if (req.body.location !== undefined) updateData.location = req.body.location ? req.body.location.trim() : null;
+    if (req.body.college) updateData.college = req.body.college.trim();
+    if (req.body.year_of_study !== undefined && req.body.year_of_study !== "") updateData.year_of_study = parseInt(req.body.year_of_study, 10);
+    if (req.body.field_of_study !== undefined) updateData.field_of_study = req.body.field_of_study ? req.body.field_of_study.trim() : null;
+    if (req.body.bio !== undefined) updateData.bio = req.body.bio ? req.body.bio.trim() : "";
     if (req.file) updateData.profile_pic = req.file.filename;
 
-    const student = await Student.findByIdAndUpdate(req.user.id, updateData, {new: true});
-    res.status(200).json({message: "Profile updated", student});
+    const updatedStudent = await Student.findByIdAndUpdate(req.user.id, updateData, {new: true, runValidators: true});
+    res.status(200).json({message: "Profile updated", student: updatedStudent});
   } catch (error) {
     next(error);
   }

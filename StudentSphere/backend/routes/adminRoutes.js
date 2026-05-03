@@ -22,7 +22,7 @@ router.put("/profile", authMiddleware, updateAdminProfile);
 
 // Admin only routes
 router.get("/", getAllAdmins);
-router.get("/:id", getAdminById);
-router.delete("/:id", deleteAdmin);
+router.get("/id/:id", getAdminById);
+router.delete("/id/:id", deleteAdmin);
 
 export default router;

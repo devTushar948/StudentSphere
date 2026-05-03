@@ -1,4 +1,5 @@
 import Admin from "../model/Admin.js";
+import User from "../model/User.js";
 import { generateToken } from "../utils/jwtUtils.js";
 
 export const registerAdmin = async (req, res, next) => {
@@ -46,7 +47,8 @@ export const loginAdmin = async (req, res, next) => {
       return res.status(400).json({ message: "Email and password are required" });
     }
 
-    const admin = await Admin.findOne({ email });
+    const adminUser = await User.findOne({ email, role: "admin" });
+    const admin = adminUser || (await Admin.findOne({ email }));
     if (!admin) {
       return res.status(401).json({ message: "Invalid email or password" });
     }
@@ -74,9 +76,21 @@ export const loginAdmin = async (req, res, next) => {
 
 export const getAdminProfile = async (req, res, next) => {
   try {
-    const admin = await Admin.findById(req.user.id).select("-password");
+    const requesterId = req.user?.id || req.user?.userId || req.user?._id;
+
+    if (!requesterId) {
+      return res.status(401).json({ message: "Invalid token payload" });
+    }
+
+    const adminFromUsers = await User.findOne({ _id: requesterId, role: "admin" }).select("-password");
+    const fallbackUser = adminFromUsers ? null : await User.findById(requesterId).select("-password");
+    const roleOnlyAdminUser = adminFromUsers || fallbackUser ? null : await User.findOne({ role: "admin" }).sort({ createdAt: -1 }).select("-password");
+    const adminFromAdmins = adminFromUsers || fallbackUser ? null : await Admin.findById(requesterId).select("-password");
+    const adminFromFallback = fallbackUser && (req.user?.userType === "admin" || fallbackUser.role === "admin") ? fallbackUser : null;
+    const admin = adminFromUsers || adminFromFallback || roleOnlyAdminUser || adminFromAdmins;
+
     if (!admin) {
-      return res.status(404).json({ message: "Admin not found" });
+      return res.status(404).json({ message: "Admin profile not found" });
     }
 
     res.status(200).json({ admin });
@@ -87,21 +101,60 @@ export const getAdminProfile = async (req, res, next) => {
 
 export const updateAdminProfile = async (req, res, next) => {
   try {
-    const { name, phone_no, location, bio, designation, social_links } = req.body;
+    const { name, email, phone_no, location, bio, designation, social_links } = req.body;
+    const requesterId = req.user?.id || req.user?.userId || req.user?._id;
 
-    const admin = await Admin.findByIdAndUpdate(
-      req.user.id,
-      {
-        name,
-        phone_no,
-        location,
-        bio,
-        designation,
-        social_links,
-        ...(req.file && { profile_pic: req.file.filename }),
-      },
+    if (!requesterId) {
+      return res.status(401).json({ message: "Invalid token payload" });
+    }
+
+    const updatePayload = {
+      ...(name !== undefined && { name }),
+      ...(email !== undefined && { email }),
+      ...(phone_no !== undefined && { phone_no }),
+      ...(location !== undefined && { location }),
+      ...(bio !== undefined && { bio }),
+      ...(designation !== undefined && { designation }),
+      ...(social_links !== undefined && { social_links }),
+      ...(req.file && { profile_pic: req.file.filename }),
+    };
+
+    let admin = await User.findOneAndUpdate(
+      { _id: requesterId, role: "admin" },
+      updatePayload,
       { new: true, runValidators: true }
     ).select("-password");
+
+    if (!admin && req.user?.userType === "admin") {
+      admin = await User.findByIdAndUpdate(
+        requesterId,
+        updatePayload,
+        { new: true, runValidators: true }
+      ).select("-password");
+    }
+
+    if (!admin && req.user?.userType === "admin") {
+      const latestAdminUser = await User.findOne({ role: "admin" }).sort({ createdAt: -1 }).select("_id");
+      if (latestAdminUser?._id) {
+        admin = await User.findByIdAndUpdate(
+          latestAdminUser._id,
+          updatePayload,
+          { new: true, runValidators: true }
+        ).select("-password");
+      }
+    }
+
+    if (!admin) {
+      admin = await Admin.findByIdAndUpdate(
+        requesterId,
+        updatePayload,
+        { new: true, runValidators: true }
+      ).select("-password");
+    }
+
+    if (!admin) {
+      return res.status(404).json({ message: "Admin not found" });
+    }
 
     res.status(200).json({
       message: "Profile updated successfully",

@@ -36,6 +36,7 @@ import StudentRegisterPage from "./pages/StudentRegisterPage";
 import MentorRegisterPage from "./pages/MentorRegisterPage";
 import MentorPage from "./pages/MentorPage";
 import MentorProfilePage from "./pages/MentorProfilePage";
+import MentorProfileEditPage from "./pages/MentorProfileEditPage";
 import MentorSessionBookingPage from "./pages/MentorSessionBookingPage";
 import MentorSessionDetailsPage from "./pages/MentorSessionDetailsPage";
 import MentorSessionPaymentPage from "./pages/MentorSessionPaymentPage";
@@ -49,7 +50,7 @@ function getDefaultRouteForRole(role) {
   }
 
   if (role === "mentor") {
-    return "/mentor/dr-sarah-jenkins";
+    return "/mentor/me";
   }
 
   return "/profile";
@@ -224,12 +225,13 @@ function App() {
           }
         />
         <Route path="/mentor" element={<MentorPage />} />
+        <Route path="/mentor/:mentorSlug" element={<MentorProfilePage />} />
         <Route
-          path="/mentor/:mentorSlug"
+          path="/mentor/edit-profile"
           element={
-            <ProtectedRoute>
-              <MentorProfilePage />
-            </ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={["mentor"]}>
+              <MentorProfileEditPage />
+            </RoleProtectedRoute>
           }
         />
         <Route

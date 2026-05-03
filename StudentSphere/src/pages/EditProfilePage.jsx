@@ -1,80 +1,249 @@
+import { useEffect, useRef, useState } from "react";
 import Header from "../components/layout/Header";
 import Footer from "../components/layout/Footer";
-import { NavLink } from "react-router-dom";
-import { rules, useFormValidation } from "../validation/formValidation";
-import { useState } from "react";
+import { NavLink, useNavigate } from "react-router-dom";
+import { getToken, getUserRole, isAuthenticated } from "../utils/auth";
+
+const defaultAvatar =
+  "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=240&q=80";
 
 function EditProfilePage() {
+  const navigate = useNavigate();
+  const fileInputRef = useRef(null);
+  const previewObjectUrlRef = useRef(null);
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [submitMessage, setSubmitMessage] = useState("");
   const [submitError, setSubmitError] = useState("");
+  const [originalValues, setOriginalValues] = useState(null);
+  const [originalPreview, setOriginalPreview] = useState(defaultAvatar);
+  const [profilePreview, setProfilePreview] = useState(defaultAvatar);
+  const [values, setValues] = useState({
+    fullName: "",
+    email: "",
+    phone: "",
+    location: "",
+    bio: "",
+    university: "",
+    field: "",
+    year: "1",
+    profileImage: null,
+  });
 
-  const validationRules = {
-    fullName: [
-      rules.required("Full name is required"),
-      rules.alphabetic(),
-      rules.minLength(3),
-      rules.maxLength(50),
-    ],
-    email: [rules.required("Email is required"), rules.email()],
-    phone: [
-      rules.required("Phone number is required"),
-      rules.numeric(),
-      rules.minLength(10),
-      rules.maxLength(15),
-    ],
-    location: [
-      rules.required("Location is required"),
-      rules.minLength(3),
-      rules.maxLength(100),
-    ],
-    university: [
-      rules.required("University is required"),
-      rules.minLength(3),
-      rules.maxLength(100),
-    ],
-    field: [
-      rules.required("Field of study is required"),
-      rules.minLength(3),
-      rules.maxLength(100),
-    ],
-    year: [rules.required("Please select year of study")],
-    profileImage: [],
+  const fieldsForStrength = [
+    values.fullName,
+    values.email,
+    values.phone,
+    values.location,
+    values.bio,
+    values.university,
+    values.field,
+    values.year,
+  ];
+
+  const hasProfileImage =
+    Boolean(values.profileImage) ||
+    (Boolean(profilePreview) && profilePreview !== defaultAvatar);
+  const totalStrengthFields = fieldsForStrength.length + 1;
+  const completedStrengthFields =
+    fieldsForStrength.filter((fieldValue) => Boolean(fieldValue?.trim?.() || fieldValue)).length +
+    (hasProfileImage ? 1 : 0);
+  const profileStrength = Math.round(
+    (completedStrengthFields / totalStrengthFields) * 100,
+  );
+  const remainingStrengthFields = totalStrengthFields - completedStrengthFields;
+
+  useEffect(() => {
+    const fetchStudentProfile = async () => {
+      try {
+        if (!isAuthenticated()) {
+          navigate("/login", { state: { from: "/edit-profile" } });
+          return;
+        }
+
+        if (getUserRole() !== "student") {
+          navigate("/profile");
+          return;
+        }
+
+        const token = getToken();
+        const response = await fetch("/api/students/profile", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (!response.ok) {
+          if (response.status === 401) {
+            navigate("/login", { state: { from: "/edit-profile" } });
+            return;
+          }
+
+          throw new Error("Failed to load profile data");
+        }
+
+        const data = await response.json();
+        const student = data.student;
+
+        const nextValues = {
+          fullName: student?.name || "",
+          email: student?.email || "",
+          phone: student?.phone_no || "",
+          location: student?.location || "",
+          bio: student?.bio || "",
+          university: student?.college || "",
+          field: student?.field_of_study || "",
+          year: student?.year_of_study ? String(student.year_of_study) : "1",
+          profileImage: null,
+        };
+
+        setValues(nextValues);
+        setOriginalValues(nextValues);
+        setOriginalPreview(
+          student?.profile_pic
+            ? `/uploads/profilePics/${student.profile_pic}`
+            : defaultAvatar,
+        );
+        setProfilePreview(
+          student?.profile_pic
+            ? `/uploads/profilePics/${student.profile_pic}`
+            : defaultAvatar,
+        );
+      } catch (error) {
+        setSubmitError(error.message || "Failed to load profile data");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchStudentProfile();
+
+    return () => {
+      if (previewObjectUrlRef.current) {
+        URL.revokeObjectURL(previewObjectUrlRef.current);
+      }
+    };
+  }, [navigate]);
+
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+    setValues((previous) => ({ ...previous, [name]: value }));
   };
 
-  const {
-    values,
-    errors,
-    handleChange,
-    handleBlur,
-    handleSubmit,
-    getInputClass,
-    resetForm,
-  } = useFormValidation({
-    initialValues: {
-      fullName: "Alex Henderson",
-      email: "alex.henderson@university.edu",
-      phone: "+1 (555) 012-3456",
-      location: "New York, USA",
-      university: "Global Metropolitan University",
-      field: "Computer Science & AI",
-      year: "Junior (Year 3)",
-      profileImage: null,
-    },
-    validationRules,
-    onSubmit: (formValues) => {
+  const handleFileChange = (event) => {
+    const file = event.target.files?.[0] || null;
+
+    if (previewObjectUrlRef.current) {
+      URL.revokeObjectURL(previewObjectUrlRef.current);
+      previewObjectUrlRef.current = null;
+    }
+
+    if (file) {
+      const previewUrl = URL.createObjectURL(file);
+      previewObjectUrlRef.current = previewUrl;
+      setProfilePreview(previewUrl);
+    } else if (originalValues) {
+      setProfilePreview(defaultAvatar);
+    }
+
+    setValues((previous) => ({ ...previous, profileImage: file }));
+  };
+
+  const handleImageButtonClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleCancel = () => {
+    if (originalValues) {
+      setValues({ ...originalValues, profileImage: null });
+      setProfilePreview(originalPreview);
       setSubmitMessage("");
       setSubmitError("");
-      try {
-        console.log("Profile updated:", formValues);
-        setSubmitMessage("Profile updated successfully!");
-        setTimeout(() => {
-          setSubmitMessage("");
-        }, 3000);
-      } catch (error) {
-        setSubmitError(error.message || "Failed to update profile");
+
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
       }
-    },
-  });
+    }
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setSubmitMessage("");
+    setSubmitError("");
+    setSaving(true);
+
+    try {
+      const token = getToken();
+      const payload = new FormData();
+
+      payload.append("name", values.fullName.trim());
+      payload.append("email", values.email.trim());
+      payload.append("phone_no", values.phone.trim());
+      payload.append("location", values.location.trim());
+      payload.append("bio", values.bio.trim());
+      payload.append("college", values.university.trim());
+      payload.append("field_of_study", values.field.trim());
+      payload.append("year_of_study", values.year);
+
+      if (values.profileImage) {
+        payload.append("profile_pic", values.profileImage);
+      }
+
+      const response = await fetch("/api/students/profile", {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: payload,
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to update profile");
+      }
+
+      setSubmitMessage("Profile updated successfully!");
+      setOriginalValues({ ...values, profileImage: null });
+
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+
+      if (previewObjectUrlRef.current) {
+        URL.revokeObjectURL(previewObjectUrlRef.current);
+        previewObjectUrlRef.current = null;
+      }
+
+      setTimeout(() => {
+        navigate("/profile");
+      }, 900);
+    } catch (error) {
+      setSubmitError(error.message || "Failed to update profile");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="edit-profile-page d-flex flex-column min-vh-100">
+        <Header variant="main" showRegister={false} />
+        <section className="edit-profile-content py-4 py-md-5">
+          <div className="container py-5">
+            <div className="text-center">
+              <div className="spinner-border" role="status">
+                <span className="visually-hidden">Loading...</span>
+              </div>
+              <p className="mt-3 text-secondary">Loading profile data...</p>
+            </div>
+          </div>
+        </section>
+        <Footer variant="main" />
+      </div>
+    );
+  }
 
   return (
     <div className="edit-profile-page d-flex flex-column min-vh-100">
@@ -114,14 +283,15 @@ function EditProfilePage() {
                   <div className="d-flex align-items-center gap-3 mb-4 flex-wrap">
                     <div className="edit-avatar-wrap">
                       <img
-                        src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=240&q=80"
-                        alt="Alex Henderson"
+                        src={profilePreview}
+                        alt={values.fullName || "Profile photo"}
                         className="edit-avatar"
                       />
                       <button
                         type="button"
                         className="edit-avatar-badge"
                         aria-label="Change profile photo"
+                        onClick={handleImageButtonClick}
                       >
                         ✎
                       </button>
@@ -136,17 +306,36 @@ function EditProfilePage() {
                         <button
                           type="button"
                           className="btn btn-sm edit-chip-btn"
+                          onClick={handleImageButtonClick}
                         >
                           Change Image
                         </button>
                         <button
                           type="button"
                           className="btn btn-sm btn-link text-secondary text-decoration-none p-0"
+                          onClick={() => {
+                            setValues((previous) => ({ ...previous, profileImage: null }));
+                            if (previewObjectUrlRef.current) {
+                              URL.revokeObjectURL(previewObjectUrlRef.current);
+                              previewObjectUrlRef.current = null;
+                            }
+                            setProfilePreview(originalPreview);
+                            if (fileInputRef.current) {
+                              fileInputRef.current.value = "";
+                            }
+                          }}
                         >
                           Remove
                         </button>
                       </div>
                     </div>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="d-none"
+                      onChange={handleFileChange}
+                    />
                   </div>
 
                   <div className="row g-3">
@@ -160,20 +349,11 @@ function EditProfilePage() {
                       <input
                         id="fullName"
                         name="fullName"
-                        className={getInputClass(
-                          "fullName",
-                          "form-control edit-input",
-                        )}
+                        className="form-control edit-input"
                         type="text"
                         value={values.fullName}
                         onChange={handleChange}
-                        onBlur={handleBlur}
                       />
-                      {errors.fullName && (
-                        <div className="invalid-feedback d-block small">
-                          {errors.fullName}
-                        </div>
-                      )}
                     </div>
                     <div className="col-12 col-md-6">
                       <label htmlFor="email" className="form-label edit-label">
@@ -182,20 +362,11 @@ function EditProfilePage() {
                       <input
                         id="email"
                         name="email"
-                        className={getInputClass(
-                          "email",
-                          "form-control edit-input",
-                        )}
+                        className="form-control edit-input"
                         type="email"
                         value={values.email}
                         onChange={handleChange}
-                        onBlur={handleBlur}
                       />
-                      {errors.email && (
-                        <div className="invalid-feedback d-block small">
-                          {errors.email}
-                        </div>
-                      )}
                     </div>
                     <div className="col-12 col-md-6">
                       <label htmlFor="phone" className="form-label edit-label">
@@ -204,20 +375,11 @@ function EditProfilePage() {
                       <input
                         id="phone"
                         name="phone"
-                        className={getInputClass(
-                          "phone",
-                          "form-control edit-input",
-                        )}
+                        className="form-control edit-input"
                         type="tel"
                         value={values.phone}
                         onChange={handleChange}
-                        onBlur={handleBlur}
                       />
-                      {errors.phone && (
-                        <div className="invalid-feedback d-block small">
-                          {errors.phone}
-                        </div>
-                      )}
                     </div>
                     <div className="col-12 col-md-6">
                       <label
@@ -229,20 +391,24 @@ function EditProfilePage() {
                       <input
                         id="location"
                         name="location"
-                        className={getInputClass(
-                          "location",
-                          "form-control edit-input",
-                        )}
+                        className="form-control edit-input"
                         type="text"
                         value={values.location}
                         onChange={handleChange}
-                        onBlur={handleBlur}
                       />
-                      {errors.location && (
-                        <div className="invalid-feedback d-block small">
-                          {errors.location}
-                        </div>
-                      )}
+                    </div>
+                    <div className="col-12">
+                      <label htmlFor="bio" className="form-label edit-label">
+                        Bio
+                      </label>
+                      <textarea
+                        id="bio"
+                        name="bio"
+                        className="form-control edit-input"
+                        rows="3"
+                        value={values.bio}
+                        onChange={handleChange}
+                      />
                     </div>
                   </div>
                 </div>
@@ -262,20 +428,11 @@ function EditProfilePage() {
                       <input
                         id="university"
                         name="university"
-                        className={getInputClass(
-                          "university",
-                          "form-control edit-input",
-                        )}
+                        className="form-control edit-input"
                         type="text"
                         value={values.university}
                         onChange={handleChange}
-                        onBlur={handleBlur}
                       />
-                      {errors.university && (
-                        <div className="invalid-feedback d-block small">
-                          {errors.university}
-                        </div>
-                      )}
                     </div>
                     <div className="col-12 col-md-6">
                       <label htmlFor="field" className="form-label edit-label">
@@ -284,20 +441,11 @@ function EditProfilePage() {
                       <input
                         id="field"
                         name="field"
-                        className={getInputClass(
-                          "field",
-                          "form-control edit-input",
-                        )}
+                        className="form-control edit-input"
                         type="text"
                         value={values.field}
                         onChange={handleChange}
-                        onBlur={handleBlur}
                       />
-                      {errors.field && (
-                        <div className="invalid-feedback d-block small">
-                          {errors.field}
-                        </div>
-                      )}
                     </div>
                     <div className="col-12 col-md-6">
                       <label htmlFor="year" className="form-label edit-label">
@@ -306,24 +454,15 @@ function EditProfilePage() {
                       <select
                         id="year"
                         name="year"
-                        className={getInputClass(
-                          "year",
-                          "form-select edit-input",
-                        )}
+                        className="form-select edit-input"
                         value={values.year}
                         onChange={handleChange}
-                        onBlur={handleBlur}
                       >
-                        <option>Freshman (Year 1)</option>
-                        <option>Sophomore (Year 2)</option>
-                        <option>Junior (Year 3)</option>
-                        <option>Senior (Year 4)</option>
+                        <option value="1">Freshman (Year 1)</option>
+                        <option value="2">Sophomore (Year 2)</option>
+                        <option value="3">Junior (Year 3)</option>
+                        <option value="4">Senior (Year 4)</option>
                       </select>
-                      {errors.year && (
-                        <div className="invalid-feedback d-block small">
-                          {errors.year}
-                        </div>
-                      )}
                     </div>
                   </div>
                 </div>
@@ -356,17 +495,19 @@ function EditProfilePage() {
                     className="progress edit-progress mb-2"
                     role="progressbar"
                     aria-label="Profile strength"
-                    aria-valuenow="85"
+                    aria-valuenow={profileStrength}
                     aria-valuemin="0"
                     aria-valuemax="100"
                   >
                     <div
                       className="progress-bar"
-                      style={{ width: "85%" }}
+                      style={{ width: `${profileStrength}%` }}
                     ></div>
                   </div>
                   <p className="small text-secondary mb-0">
-                    Your profile is 85% complete. Add a bio to reach 100%.
+                    {profileStrength === 100
+                      ? "Your profile is 100% complete. Great job keeping everything updated!"
+                      : `Your profile is ${profileStrength}% complete. Complete ${remainingStrengthFields} more field${remainingStrengthFields > 1 ? "s" : ""} to reach 100%.`}
                   </p>
                 </div>
               </div>
@@ -403,15 +544,16 @@ function EditProfilePage() {
                 <button
                   type="button"
                   className="btn btn-link text-secondary text-decoration-none px-2"
-                  onClick={() => resetForm()}
+                  onClick={handleCancel}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   className="btn btn-primary px-4 edit-save-btn"
+                  disabled={saving}
                 >
-                  Save Changes
+                  {saving ? "Saving..." : "Save Changes"}
                 </button>
               </div>
             </div>

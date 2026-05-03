@@ -21,7 +21,7 @@ function Header({
     userRole === "admin"
       ? "/admin/dashboard"
       : userRole === "mentor"
-        ? "/mentor/dr-sarah-jenkins"
+        ? "/mentor/me"
         : "/profile";
 
   if (variant === "auth") {

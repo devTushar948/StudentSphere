@@ -30,48 +30,95 @@ function LoginPage() {
       rememberMe: false,
     },
     validationRules,
-    onSubmit: (formValues) => {
-      const allowedAccounts = [
-        {
-          emails: ["bt@gmail.com", "bt@gamil.com"],
-          password: "123",
-          role: "student",
-        },
-        { emails: ["ap@gamil.com"], password: "456", role: "mentor" },
-        {
-          emails: ["admin@gamil.com", "admin@studentsphere.com"],
-          password: "999",
-          role: "admin",
-        },
-      ];
-      const normalizedEmail = formValues.email.trim().toLowerCase();
+    onSubmit: async (formValues) => {
+      setSubmitError("");
+      try {
+        const loginData = {
+          email: formValues.email.trim().toLowerCase(),
+          password: formValues.password,
+        };
 
-      const matchedAccount = allowedAccounts.find(
-        (account) =>
-          account.password === formValues.password &&
-          account.emails.includes(normalizedEmail),
-      );
+        // Try student login first
+        let response = await fetch("/api/students/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(loginData),
+        });
 
-      if (matchedAccount) {
-        setSubmitError("");
-        markUserLoggedIn(matchedAccount.role);
+        let data = await response.json();
 
-        let destination = "/profile";
+        // If student login fails, try mentor login
+        if (!response.ok) {
+          response = await fetch("/api/mentors/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(loginData),
+          });
 
-        if (matchedAccount.role === "mentor") {
-          destination = "/mentor/dr-sarah-jenkins";
-        } else if (matchedAccount.role === "admin") {
-          destination = "/admin/dashboard";
+          data = await response.json();
         }
 
-        destination = location.state?.from || destination;
-        navigate(destination, { replace: true });
-        return;
-      }
+        // If mentor login fails, try admin login
+        if (!response.ok) {
+          response = await fetch("/api/admins/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(loginData),
+          });
 
-      setSubmitError(
-        "Invalid credentials. Use bt@gamil.com / 123 (student), ap@gamil.com / 456 (mentor), or admin@gamil.com / 999 (admin).",
-      );
+          data = await response.json();
+        }
+
+        if (!response.ok) {
+          setSubmitError(data.message || "Invalid email or password");
+          return;
+        }
+
+        setSubmitError("");
+        
+        // Store token and user role
+        if (data.token) {
+          localStorage.setItem("token", data.token);
+          if (data.student) {
+            localStorage.setItem("userRole", "student");
+            localStorage.setItem("userId", data.student.id);
+            markUserLoggedIn("student");
+          } else if (data.mentor) {
+            localStorage.setItem("userRole", "mentor");
+            localStorage.setItem("userId", data.mentor.id);
+            markUserLoggedIn("mentor");
+          } else if (data.admin) {
+            localStorage.setItem("userRole", "admin");
+            localStorage.setItem("userId", data.admin.id);
+            markUserLoggedIn("admin");
+          }
+        }
+
+        // Determine redirect destination
+        let destination = location.state?.from;
+
+        if (data.mentor) {
+          localStorage.setItem("userRole", "mentor");
+          localStorage.setItem("userId", data.mentor.id);
+          markUserLoggedIn("mentor");
+          destination = destination || "/mentor/me";
+        } else if (data.student) {
+          localStorage.setItem("userRole", "student");
+          localStorage.setItem("userId", data.student.id);
+          markUserLoggedIn("student");
+          destination = destination || "/profile";
+        } else if (data.admin) {
+          localStorage.setItem("userRole", "admin");
+          localStorage.setItem("userId", data.admin.id);
+          markUserLoggedIn("admin");
+          destination = destination || "/admin/dashboard";
+        }
+
+        navigate(destination, { replace: true });
+      } catch (error) {
+        setSubmitError(error.message || "Failed to login. Please try again.");
+        console.error("Login error:", error);
+      }
     },
   });
 
@@ -190,14 +237,8 @@ function LoginPage() {
           </form>
 
           <div className="small text-secondary mt-4 mb-2">
-            <p className="mb-1">
-              Student: <strong>bt@gamil.com</strong> / <strong>123</strong>
-            </p>
-            <p className="mb-1">
-              Mentor: <strong>ap@gamil.com</strong> / <strong>456</strong>
-            </p>
             <p className="mb-0">
-              Admin: <strong>admin@gamil.com</strong> / <strong>999</strong>
+              Use the email and password you registered with to login.
             </p>
           </div>
 

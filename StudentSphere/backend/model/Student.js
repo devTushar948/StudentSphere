@@ -27,6 +27,11 @@ const studentSchema = new mongoose.Schema(
       required: [true, "Phone number is required"],
       match: [/^\+?[0-9]{10,15}$/, "Please provide a valid phone number"],
     },
+    location: {
+      type: String,
+      default: null,
+      trim: true,
+    },
     college: {
       type: String,
       required: [true, "College name is required"],
@@ -74,22 +79,21 @@ const studentSchema = new mongoose.Schema(
 );
 
 // Hash password before saving
-studentSchema.pre("save", async function (next) {
+studentSchema.pre("save", async function () {
   console.log("🔐 Hashing password for student:", this.name);
   
   if (!this.isModified("password")) {
     console.log("⏭️  Password not modified, skipping hash");
-    return next();
+    return;
   }
 
   try {
     const salt = await bcrypt.genSalt(10);
     this.password = await bcrypt.hash(this.password, salt);
     console.log("✅ Password hashed successfully");
-    next();
   } catch (error) {
     console.error("❌ Password hashing error:", error);
-    next(error);
+    throw error;
   }
 });
 

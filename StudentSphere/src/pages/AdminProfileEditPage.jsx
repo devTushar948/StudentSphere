@@ -1,12 +1,24 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { useState } from "react";
-import { markUserLoggedOut } from "../utils/auth";
+import { useEffect, useState, useRef } from "react";
+import { getToken, getUserRole, markUserLoggedOut } from "../utils/auth";
 import { rules, useFormValidation } from "../validation/formValidation";
 
 function AdminProfileEditPage() {
   const navigate = useNavigate();
+  const hasLoadedRef = useRef(false);
   const [submitMessage, setSubmitMessage] = useState("");
   const [submitError, setSubmitError] = useState("");
+
+  const phoneNumberRule = (value) => {
+    if (!value || !value.trim()) return "Phone number is required";
+
+    const normalizedPhone = value.replace(/[\s()-]/g, "");
+    if (!/^\+?[0-9]{10,15}$/.test(normalizedPhone)) {
+      return "Please enter a valid phone number";
+    }
+
+    return "";
+  };
 
   const handleLogout = () => {
     markUserLoggedOut();
@@ -22,10 +34,7 @@ function AdminProfileEditPage() {
     ],
     email: [rules.required("Email is required"), rules.email()],
     phoneNumber: [
-      rules.required("Phone number is required"),
-      rules.numeric(),
-      rules.minLength(10),
-      rules.maxLength(15),
+      phoneNumberRule,
     ],
     location: [
       rules.required("Location is required"),
@@ -44,28 +53,53 @@ function AdminProfileEditPage() {
   const {
     values,
     errors,
+    setFieldValue,
     handleChange,
     handleBlur,
     handleSubmit,
     getInputClass,
   } = useFormValidation({
     initialValues: {
-      fullName: "Alex Johnson",
-      email: "alex.j@studentsphere.edu",
-      phoneNumber: "+1 (555) 012-3456",
-      location: "San Francisco, CA",
-      about:
-        "Senior Student Affairs Administrator with over 8 years of experience in higher education management. Passionate about student success and campus engagement.",
-      linkedin: "linkedin.com/in/alexjohnson",
-      twitter: "twitter.com/alexj_admin",
-      website: "alexjohnson.me",
+      fullName: "",
+      email: "",
+      phoneNumber: "",
+      location: "",
+      about: "",
+      linkedin: "",
+      twitter: "",
+      website: "",
     },
     validationRules,
-    onSubmit: (formValues) => {
+    onSubmit: async (formValues) => {
       setSubmitMessage("");
       setSubmitError("");
       try {
-        console.log("Admin profile updated:", formValues);
+        const token = getToken();
+        const response = await fetch("/api/admins/profile", {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            name: formValues.fullName,
+            email: formValues.email,
+            phone_no: formValues.phoneNumber.replace(/[\s()-]/g, ""),
+            location: formValues.location,
+            bio: formValues.about,
+            social_links: {
+              linkedin: formValues.linkedin,
+              twitter: formValues.twitter,
+              website: formValues.website,
+            },
+          }),
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.message || "Failed to save changes");
+        }
+
         setSubmitMessage("Admin profile changes saved successfully.");
         setTimeout(() => {
           navigate("/admin/profile");
@@ -75,6 +109,48 @@ function AdminProfileEditPage() {
       }
     },
   });
+
+  useEffect(() => {
+    if (hasLoadedRef.current) return;
+    hasLoadedRef.current = true;
+    
+    const fetchAdminProfile = async () => {
+      try {
+        const token = getToken();
+        const role = getUserRole();
+
+        if (!token || role !== "admin") {
+          navigate("/login");
+          return;
+        }
+
+        const response = await fetch("/api/admins/profile", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.message || "Failed to load profile");
+        }
+
+        const profile = data.admin || {};
+        setFieldValue("fullName", profile.name || "");
+        setFieldValue("email", profile.email || "");
+        setFieldValue("phoneNumber", profile.phone_no || "");
+        setFieldValue("location", profile.location || "");
+        setFieldValue("about", profile.bio || "");
+        setFieldValue("linkedin", profile.social_links?.linkedin || "");
+        setFieldValue("twitter", profile.social_links?.twitter || "");
+        setFieldValue("website", profile.social_links?.website || "");
+      } catch (error) {
+        setSubmitError(error.message || "Failed to load profile");
+      }
+    };
+
+    fetchAdminProfile();
+  }, []);
 
   return (
     <div className="admin-dashboard-page">

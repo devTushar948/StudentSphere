@@ -27,12 +27,27 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ["student", "mentor"],
+      enum: ["student", "mentor", "admin"],
       required: true,
     },
     profile_pic: {
       type: String,
       default: null,
+    },
+    location: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    designation: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    social_links: {
+      linkedin: { type: String, default: "" },
+      twitter: { type: String, default: "" },
+      website: { type: String, default: "" },
     },
     status: {
       type: String,
@@ -75,6 +90,48 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+    professional_title: {
+      type: String,
+      default: null,
+    },
+    experience_description: {
+      type: String,
+      default: "",
+    },
+    hourly_rate: {
+      type: Number,
+      default: null,
+    },
+    education_institute: {
+      type: String,
+      default: null,
+    },
+    education_field_of_study: {
+      type: String,
+      default: null,
+    },
+    education_status: {
+      type: String,
+      default: null,
+    },
+    specialties: {
+      type: [String],
+      default: [],
+    },
+    mentorship_areas: {
+      type: [String],
+      default: [],
+    },
+    session_pricing: {
+      intro_call_30m: { type: Number, default: null },
+      standard_session_1h: { type: Number, default: null },
+      monthly_retainer: { type: Number, default: null },
+    },
+    bio: {
+      type: String,
+      maxlength: 500,
+      default: "",
+    },
     profit: {
       type: Number,
       default: 0,
@@ -92,17 +149,16 @@ const userSchema = new mongoose.Schema(
 );
 
 // Hash password before saving
-userSchema.pre("save", async function (next) {
+userSchema.pre("save", async function () {
   if (!this.isModified("password")) {
-    return next();
+    return;
   }
 
   try {
     const salt = await bcrypt.genSalt(10);
     this.password = await bcrypt.hash(this.password, salt);
-    next();
   } catch (error) {
-    next(error);
+    throw error;
   }
 });
 
