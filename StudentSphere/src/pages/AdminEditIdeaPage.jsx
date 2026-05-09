@@ -1,33 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { NavLink, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { markUserLoggedOut } from '../utils/auth'
-
-const ideasMap = {
-  'ai-study-planner': {
-    title: 'AI-Powered Student Tutor Network',
-    category: 'Education Tech',
-    description:
-      'This idea focuses on creating a decentralized network of student tutors where AI assists in matching tutors and tutees based on learning styles and schedule compatibility. It aims to reduce the barrier to entry for peer-to-peer learning.',
-  },
-  'smart-campus-map': {
-    title: 'Smart Campus Map',
-    category: 'Campus Life',
-    description:
-      'A dynamic campus map that shows real-time room occupancy and recommends the best study spots based on crowd density, noise levels, and user preferences.',
-  },
-  'eco-friendly-cafe': {
-    title: 'Eco-Friendly Cafe',
-    category: 'Sustainability',
-    description:
-      'A student-run, zero-waste cafe that rewards reusable container usage and integrates with campus points for sustainable purchases.',
-  },
-  'peer-tutoring-app': {
-    title: 'Peer Tutoring App',
-    category: 'Education Tech',
-    description:
-      'A mobile-first platform where students exchange skills and provide tutoring sessions, with verification badges and structured learning pathways.',
-  },
-}
+import { deleteIdea, getIdeaById, getIdeaCategories, updateIdea } from '../utils/ideaApi'
 
 function formatIdeaFromSlug(slug) {
   return (slug || '')
@@ -42,49 +16,124 @@ function AdminEditIdeaPage() {
   const location = useLocation()
   const { ideaId } = useParams()
 
-  const resolvedIdea = useMemo(() => {
-    const stateIdea = location.state?.idea
-    if (stateIdea) {
-      return {
-        title: stateIdea.title,
-        category: stateIdea.category,
-        description: stateIdea.subtitle,
-      }
-    }
+  const [categories, setCategories] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [error, setError] = useState('')
+  const [ideaTitle, setIdeaTitle] = useState('')
+  const [categoryId, setCategoryId] = useState('')
+  const [description, setDescription] = useState('')
+  const [status, setStatus] = useState('Draft')
+  const [tags, setTags] = useState('')
 
-    return ideasMap[ideaId] || {
+  const fallbackIdea = useMemo(() => {
+    return {
       title: formatIdeaFromSlug(ideaId) || 'New Idea',
       category: 'Education Tech',
       description: 'Describe the idea details and goals for community review.',
     }
-  }, [ideaId, location.state])
+  }, [ideaId])
 
-  const [ideaTitle, setIdeaTitle] = useState(resolvedIdea.title)
-  const [category, setCategory] = useState(resolvedIdea.category)
-  const [description, setDescription] = useState(resolvedIdea.description)
+  useEffect(() => {
+    let mounted = true
+
+    const loadData = async () => {
+      setLoading(true)
+      setError('')
+      try {
+        const [ideaResponse, categoriesResponse] = await Promise.all([
+          getIdeaById(ideaId).catch(() => null),
+          getIdeaCategories().catch(() => null),
+        ])
+
+        if (!mounted) return
+
+        const idea = ideaResponse?.idea || location.state?.idea || fallbackIdea
+        const categoryList = categoriesResponse?.categories || []
+        setCategories(categoryList)
+        setIdeaTitle(idea.title || '')
+        setDescription(idea.description || '')
+        setStatus(idea.status || 'Draft')
+        setTags(Array.isArray(idea.tags) ? idea.tags.join(', ') : '')
+
+        const matchedCategory = categoryList.find((item) => item.name === idea.category?.name || item.name === idea.category)
+        const resolvedCategoryId = idea.category?._id || idea.category || matchedCategory?._id || ''
+        setCategoryId(resolvedCategoryId)
+
+        if (!resolvedCategoryId && categoryList[0]?._id) {
+          setCategoryId(categoryList[0]._id)
+        }
+      } catch (loadError) {
+        if (!mounted) return
+        setError('Failed to load idea')
+      } finally {
+        if (mounted) {
+          setLoading(false)
+        }
+      }
+    }
+
+    loadData()
+
+    return () => {
+      mounted = false
+    }
+  }, [ideaId, location.state?.idea, fallbackIdea])
 
   const handleLogout = () => {
     markUserLoggedOut()
     navigate('/home', { replace: true })
   }
 
-  const handleSave = (event) => {
+  const handleSave = async (event) => {
     event.preventDefault()
-    window.alert(`Idea \"${ideaTitle}\" saved successfully.`)
-    navigate('/admin/ideas')
+    setSaving(true)
+    setError('')
+
+    try {
+      await updateIdea(ideaId, {
+        title: ideaTitle,
+        category: categoryId,
+        description,
+        status,
+        tags,
+      })
+      navigate('/admin/ideas')
+    } catch (saveError) {
+      setError('Failed to update idea')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleDelete = async () => {
+    if (!window.confirm('Delete this idea? This action cannot be undone.')) return
+
+    setDeleting(true)
+    setError('')
+
+    try {
+      await deleteIdea(ideaId)
+      navigate('/admin/ideas')
+    } catch (deleteError) {
+      setError('Failed to delete idea')
+    } finally {
+      setDeleting(false)
+    }
   }
 
   return (
     <div className="admin-dashboard-page">
       <aside className="admin-sidebar">
         <div>
-          <div className="admin-brand-wrap">
+          <NavLink to="/home" className="admin-brand-wrap text-decoration-none">
             <div className="student-brand-icon">✦</div>
             <div>
               <p className="admin-brand-title mb-0">Student Sphere</p>
               <p className="admin-brand-subtitle mb-0">Admin Console</p>
             </div>
-          </div>
+          </NavLink>
 
           <nav className="admin-nav mt-3">
             <NavLink to="/admin/dashboard" className="btn admin-nav-item">▣ Dashboard</NavLink>
@@ -96,14 +145,19 @@ function AdminEditIdeaPage() {
         </div>
 
         <div>
-          <button type="button" className="btn admin-nav-item w-100 mb-3">◔ Support</button>
           <button type="button" className="btn admin-nav-item w-100 text-danger" onClick={handleLogout}>↪ Logout</button>
         </div>
       </aside>
 
       <section className="admin-main">
         <header className="admin-topbar">
-          <input type="search" className="form-control admin-search" placeholder="Search dashboard..." />
+          <div className="admin-search-field">
+            <svg className="admin-search-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" />
+            </svg>
+            <input type="search" className="form-control admin-search" placeholder="Search dashboard..." />
+          </div>
           <div className="d-flex align-items-center gap-2">
             <button type="button" className="btn admin-icon-btn" aria-label="Notifications">🔔</button>
             <button type="button" className="btn admin-icon-btn" aria-label="Settings">⚙</button>
@@ -121,6 +175,8 @@ function AdminEditIdeaPage() {
           <h1 className="fw-bold mb-1">Edit Idea</h1>
           <p className="text-secondary mb-4">Update your idea details and goals for the community to see.</p>
 
+          {error && <div className="alert alert-danger">{error}</div>}
+
           <div className="card border-0 shadow-sm admin-edit-card admin-edit-idea-card">
             <div className="card-body p-3 p-md-4">
               <form onSubmit={handleSave}>
@@ -130,6 +186,7 @@ function AdminEditIdeaPage() {
                     className="form-control admin-edit-input"
                     value={ideaTitle}
                     onChange={(event) => setIdeaTitle(event.target.value)}
+                    disabled={loading}
                   />
                 </div>
 
@@ -137,13 +194,14 @@ function AdminEditIdeaPage() {
                   <label className="form-label admin-edit-label">Category</label>
                   <select
                     className="form-select admin-edit-input"
-                    value={category}
-                    onChange={(event) => setCategory(event.target.value)}
+                    value={categoryId}
+                    onChange={(event) => setCategoryId(event.target.value)}
+                    disabled={loading}
                   >
-                    <option>Education Tech</option>
-                    <option>AI</option>
-                    <option>Sustainability</option>
-                    <option>Campus Life</option>
+                    {!categoryId && <option value="">Select category</option>}
+                    {categories.map((category) => (
+                      <option key={category._id} value={category._id}>{category.name}</option>
+                    ))}
                   </select>
                 </div>
 
@@ -160,7 +218,22 @@ function AdminEditIdeaPage() {
                     className="form-control admin-edit-idea-textarea"
                     value={description}
                     onChange={(event) => setDescription(event.target.value)}
+                    disabled={loading}
                   />
+                </div>
+
+                <div className="mb-3">
+                  <label className="form-label admin-edit-label">Status</label>
+                  <select
+                    className="form-select admin-edit-input"
+                    value={status}
+                    onChange={(event) => setStatus(event.target.value)}
+                    disabled={loading}
+                  >
+                    <option value="Draft">Draft</option>
+                    <option value="Published">Published</option>
+                    <option value="Archived">Archived</option>
+                  </select>
                 </div>
 
                 <div className="mb-4">
@@ -181,11 +254,21 @@ function AdminEditIdeaPage() {
                   </div>
                 </div>
 
-                <div className="d-flex justify-content-end gap-2">
-                  <button type="button" className="btn btn-light border px-4" onClick={() => navigate('/admin/ideas')}>
+                <div className="d-flex justify-content-end gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    className="btn btn-light border px-4"
+                    onClick={handleDelete}
+                    disabled={loading || deleting}
+                  >
+                    {deleting ? 'Deleting...' : 'Delete'}
+                  </button>
+                  <button type="button" className="btn btn-light border px-4" onClick={() => navigate('/admin/ideas')} disabled={saving || deleting}>
                     Cancel
                   </button>
-                  <button type="submit" className="btn btn-primary px-4">Save Changes</button>
+                  <button type="submit" className="btn btn-primary px-4" disabled={loading || saving || deleting}>
+                    {saving ? 'Saving...' : 'Save Changes'}
+                  </button>
                 </div>
               </form>
             </div>

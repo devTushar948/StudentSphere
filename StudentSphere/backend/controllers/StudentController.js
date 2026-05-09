@@ -1,4 +1,4 @@
-﻿import Student from "../model/Student.js";
+import User from "../model/User.js";
 import { generateToken } from "../utils/jwtUtils.js";
 
 // ============================================
@@ -21,13 +21,13 @@ export const registerStudent = async (req,res, next) => {
     }
 
     // Check for duplicate email
-    const existingStudent = await Student.findOne({ email });
+    const existingStudent = await User.findOne({ email });
     if (existingStudent) {
       console.log(`❌ EMAIL ALREADY EXISTS: ${email}`);
       return res.status(400).json({message: "Email already registered"});
     }
 
-    const student = new Student({
+    const student = new User({
       name: name.trim(),
       email: email.toLowerCase().trim(),
       password,
@@ -37,6 +37,7 @@ export const registerStudent = async (req,res, next) => {
       year_of_study: parseInt(year_of_study),
       field_of_study: field_of_study ? field_of_study.trim() : null,
       bio: bio ? bio.trim() : "",
+      role: "student",
       profile_pic: req.file ? req.file.filename : null,
       status: "Active",
       total_points: 0,
@@ -56,6 +57,7 @@ export const registerStudent = async (req,res, next) => {
         email: student.email,
         college: student.college,
         year_of_study: student.year_of_study,
+        role: "student"
       },
     });
   } catch (error) {
@@ -87,7 +89,7 @@ export const loginStudent = async (req, res, next) => {
     const { email, password } = req.body;
     if (!email || !password) return res.status(400).json({message: "Email and password required"});
 
-    const student = await Student.findOne({ email }).select("+password");
+    const student = await User.findOne({ email, role: "student" }).select("+password");
     if (!student) return res.status(401).json({message: "Invalid credentials"});
 
     const isValid = await student.comparePassword(password);
@@ -106,7 +108,7 @@ export const loginStudent = async (req, res, next) => {
 
 export const getStudentProfile = async (req, res, next) => {
   try {
-    const student = await Student.findById(req.user.id);
+    const student = await User.findOne({ _id: req.user.id, role: "student" });
     if (!student) return res.status(404).json({message: "Student not found"});
     res.status(200).json({student});
   } catch (error) {
@@ -116,14 +118,14 @@ export const getStudentProfile = async (req, res, next) => {
 
 export const updateStudentProfile = async (req, res, next) => {
   try {
-    const student = await Student.findById(req.user.id);
+    const student = await User.findOne({ _id: req.user.id, role: "student" });
     if (!student) return res.status(404).json({message: "Student not found"});
 
     const updateData = {};
     if (req.body.name) updateData.name = req.body.name.trim();
     if (req.body.email) {
       const nextEmail = req.body.email.trim().toLowerCase();
-      const duplicateStudent = await Student.findOne({ email: nextEmail, _id: { $ne: req.user.id } });
+      const duplicateStudent = await User.findOne({ email: nextEmail, _id: { $ne: req.user.id } });
       if (duplicateStudent) {
         return res.status(400).json({message: "Email already registered"});
       }
@@ -135,9 +137,10 @@ export const updateStudentProfile = async (req, res, next) => {
     if (req.body.year_of_study !== undefined && req.body.year_of_study !== "") updateData.year_of_study = parseInt(req.body.year_of_study, 10);
     if (req.body.field_of_study !== undefined) updateData.field_of_study = req.body.field_of_study ? req.body.field_of_study.trim() : null;
     if (req.body.bio !== undefined) updateData.bio = req.body.bio ? req.body.bio.trim() : "";
+    if (req.body.status !== undefined) updateData.status = req.body.status;
     if (req.file) updateData.profile_pic = req.file.filename;
 
-    const updatedStudent = await Student.findByIdAndUpdate(req.user.id, updateData, {new: true, runValidators: true});
+    const updatedStudent = await User.findOneAndUpdate({ _id: req.user.id, role: "student" }, updateData, {new: true, runValidators: true});
     res.status(200).json({message: "Profile updated", student: updatedStudent});
   } catch (error) {
     next(error);
@@ -146,7 +149,7 @@ export const updateStudentProfile = async (req, res, next) => {
 
 export const getAllStudents = async (req, res, next) => {
   try {
-    const students = await Student.find().select("-password");
+    const students = await User.find({ role: "student" }).select("-password");
     res.status(200).json({students});
   } catch (error) {
     next(error);
@@ -155,7 +158,7 @@ export const getAllStudents = async (req, res, next) => {
 
 export const getStudentById = async (req, res, next) => {
   try {
-    const student = await Student.findById(req.params.id).select("-password");
+    const student = await User.findOne({ _id: req.params.id, role: "student" }).select("-password");
     if (!student) return res.status(404).json({message: "Student not found"});
     res.status(200).json({student});
   } catch (error) {
@@ -165,7 +168,7 @@ export const getStudentById = async (req, res, next) => {
 
 export const deleteStudent = async (req, res, next) => {
   try {
-    const student = await Student.findByIdAndDelete(req.params.id);
+    const student = await User.findOneAndDelete({ _id: req.params.id, role: "student" });
     if (!student) return res.status(404).json({message: "Student not found"});
     res.status(200).json({message: "Student deleted"});
   } catch (error) {

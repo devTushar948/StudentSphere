@@ -1,59 +1,51 @@
-import { NavLink, useNavigate } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { markUserLoggedOut } from '../utils/auth'
-
-const quizzes = [
-  {
-    id: 'python-fundamentals',
-    title: 'Python Fundamentals',
-    updated: 'Updated 2 days ago',
-    category: 'Programming',
-    questions: 25,
-    participants: '1,204',
-    status: 'Active',
-    statusTone: 'active',
-    icon: '</>',
-    iconTone: 'quiz-ico-blue',
-  },
-  {
-    id: 'advanced-calculus-iii',
-    title: 'Advanced Calculus III',
-    updated: 'Updated 1 week ago',
-    category: 'Mathematics',
-    questions: 40,
-    participants: '450',
-    status: 'Draft',
-    statusTone: 'draft',
-    icon: 'Σ',
-    iconTone: 'quiz-ico-orange',
-  },
-  {
-    id: 'organic-chemistry-midterm',
-    title: 'Organic Chemistry Midterm',
-    updated: 'Updated 3 days ago',
-    category: 'Science',
-    questions: 15,
-    participants: '890',
-    status: 'Active',
-    statusTone: 'active',
-    icon: '⚗',
-    iconTone: 'quiz-ico-sky',
-  },
-  {
-    id: 'ancient-civilizations',
-    title: 'Ancient Civilizations',
-    updated: 'Updated 1 month ago',
-    category: 'History',
-    questions: 50,
-    participants: '2,140',
-    status: 'Archived',
-    statusTone: 'archived',
-    icon: '↺',
-    iconTone: 'quiz-ico-slate',
-  },
-]
+import { getQuizzesAll, getCategories } from '../utils/quizApi'
 
 function AdminQuizzesPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const [statusFilter, setStatusFilter] = useState('All Status')
+  const [categoryFilter, setCategoryFilter] = useState('All Categories')
+  const [categories, setCategories] = useState([])
+  const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(location.search)
+      const statusParam = params.get('status')
+      if (statusParam) {
+        setStatusFilter(statusParam)
+      }
+    } catch (error) {
+      // Ignore malformed query strings.
+    }
+  }, [location.search])
+
+  useEffect(() => {
+    // load categories for filter
+    let mounted = true
+    getCategories()
+      .then((res) => {
+        if (!mounted) return
+        if (res && res.categories) setCategories(res.categories)
+      })
+      .catch(() => {})
+
+    return () => {
+      mounted = false
+    }
+  }, [])
+
+  // prepare categories view: show categories rows with topic counts and total questions
+  const categoriesView = useMemo(() => {
+    // categories already include quiz_count provided by backend
+    return categories.map((c) => ({
+      ...c,
+      topics: c.quiz_count > 0 ? c.quiz_count : 'No Data',
+    }))
+  }, [categories])
 
   const handleLogout = () => {
     markUserLoggedOut()
@@ -64,13 +56,13 @@ function AdminQuizzesPage() {
     <div className="admin-dashboard-page">
       <aside className="admin-sidebar">
         <div>
-          <div className="admin-brand-wrap">
+          <NavLink to="/home" className="admin-brand-wrap text-decoration-none">
             <div className="student-brand-icon">✦</div>
             <div>
               <p className="admin-brand-title mb-0">Student Sphere</p>
               <p className="admin-brand-subtitle mb-0">Admin Console</p>
             </div>
-          </div>
+          </NavLink>
 
           <nav className="admin-nav mt-3">
             <NavLink to="/admin/dashboard" className="btn admin-nav-item">▣ Dashboard</NavLink>
@@ -82,14 +74,19 @@ function AdminQuizzesPage() {
         </div>
 
         <div>
-          <button type="button" className="btn admin-nav-item w-100 mb-3">◔ Support</button>
           <button type="button" className="btn admin-nav-item w-100 text-danger" onClick={handleLogout}>↪ Logout</button>
         </div>
       </aside>
 
       <section className="admin-main">
         <header className="admin-topbar">
-          <input type="search" className="form-control admin-search" placeholder="Search dashboard..." />
+          <div className="admin-search-field">
+            <svg className="admin-search-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" />
+            </svg>
+            <input type="search" className="form-control admin-search" placeholder="Search dashboard..." />
+          </div>
           <div className="d-flex align-items-center gap-2">
             <button type="button" className="btn admin-icon-btn" aria-label="Notifications">🔔</button>
             <button type="button" className="btn admin-icon-btn" aria-label="Settings">⚙</button>
@@ -108,9 +105,32 @@ function AdminQuizzesPage() {
 
           <div className="card border-0 shadow-sm admin-filter-card mb-3">
             <div className="card-body p-2 p-md-3 d-flex flex-wrap gap-2">
-              <input type="search" className="form-control admin-users-search" placeholder="Search quizzes by name, category..." />
-              <select className="form-select admin-filter-select"><option>All Categories</option></select>
-              <select className="form-select admin-filter-select"><option>All Status</option></select>
+              <div className="admin-search-field admin-filter-search-field">
+                <svg className="admin-search-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </svg>
+                <input type="search" className="form-control admin-users-search" placeholder="Search quizzes by name, category..." />
+              </div>
+              <select
+                className="form-select admin-filter-select"
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+              >
+                <option>All Categories</option>
+                {categories.map((c) => (
+                  <option key={c._id} value={c.category_name}>{c.category_name}</option>
+                ))}
+              </select>
+              <select
+                className="form-select admin-filter-select"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+              >
+                <option value="All Status">All Status</option>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
             </div>
           </div>
 
@@ -119,62 +139,89 @@ function AdminQuizzesPage() {
               <table className="table mb-0">
                 <thead>
                   <tr>
-                    <th>Quiz Name</th>
-                    <th>Category</th>
-                    <th>Questions</th>
+                    <th>Categories</th>
+                    <th>Topics (count)</th>
+                    <th>Questions (total)</th>
                     <th>Participants</th>
                     <th>Status</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {quizzes.map((quiz) => (
-                    <tr key={quiz.id}>
-                      <td>
-                        <div className="d-flex align-items-center gap-2">
-                          <div className={`admin-quiz-icon ${quiz.iconTone}`}>{quiz.icon}</div>
-                          <div>
-                            <p className="mb-0 fw-semibold">{quiz.title}</p>
-                            <p className="mb-0 small text-secondary">{quiz.updated}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="text-secondary">{quiz.category}</td>
-                      <td>{quiz.questions}</td>
-                      <td>{quiz.participants}</td>
-                      <td><span className={`admin-quiz-status ${quiz.statusTone}`}>● {quiz.status}</span></td>
-                      <td className="text-secondary">
-                        <NavLink
-                          to={`/admin/quizzes/${quiz.id}/edit`}
-                          state={{ quiz }}
-                          className="btn btn-link p-0 text-secondary text-decoration-none me-2"
-                          aria-label={`Edit ${quiz.title}`}
-                        >
-                          ✎
-                        </NavLink>
-                        <button type="button" className="btn btn-link p-0 text-secondary text-decoration-none" aria-label={`Delete ${quiz.title}`}>
-                          🗑
-                        </button>
-                      </td>
+                  {loading && (
+                    <tr>
+                      <td colSpan={6} className="text-center py-4">Loading...</td>
                     </tr>
+                  )}
+
+                  {!loading && categoriesView.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="text-center py-4">No Data</td>
+                    </tr>
+                  )}
+
+                  {!loading && categoriesView.map((cat) => (
+                    <CategoryRow
+                      key={cat._id}
+                      category={cat}
+                      onNavigateToCategory={() => navigate(`/admin/quizzes/category/${cat._id}`)}
+                    />
                   ))}
                 </tbody>
               </table>
-            </div>
-            <div className="admin-table-footer d-flex justify-content-between align-items-center p-3">
-              <span className="small text-secondary">Showing 1 to 4 of 24 quizzes</span>
-              <div className="d-flex gap-1">
-                <button type="button" className="btn btn-light border btn-sm px-2">‹</button>
-                <button type="button" className="btn btn-primary btn-sm px-3">1</button>
-                <button type="button" className="btn btn-light border btn-sm px-3">2</button>
-                <button type="button" className="btn btn-light border btn-sm px-3">3</button>
-                <button type="button" className="btn btn-light border btn-sm px-2">›</button>
-              </div>
             </div>
           </div>
         </main>
       </section>
     </div>
+  )
+}
+
+function CategoryRow({ category, onNavigateToCategory }) {
+  // We will lazily fetch quizzes for the category to sum question counts.
+  const [questionTotal, setQuestionTotal] = useState(null)
+  const [categoryStatus, setCategoryStatus] = useState('No Data')
+
+  useEffect(() => {
+    let mounted = true
+    const load = async () => {
+      try {
+        const data = await getQuizzesAll(1, 200, { category: category._id })
+        const quizzes = data && data.quizzes ? data.quizzes : []
+        const total = quizzes.reduce((sum, q) => sum + (q.total_questions || 0), 0)
+        const hasActiveQuiz = quizzes.some((quiz) => `${quiz.status_or_badge || ''}`.toLowerCase() === 'active')
+        if (!mounted) return
+        setQuestionTotal(total)
+        setCategoryStatus(quizzes.length === 0 ? 'No Data' : hasActiveQuiz ? 'Active' : 'Inactive')
+      } catch (err) {
+        if (!mounted) return
+        setQuestionTotal('No Data')
+        setCategoryStatus('No Data')
+      }
+    }
+
+    load()
+    return () => {
+      mounted = false
+    }
+  }, [category._id])
+
+  return (
+    <tr>
+      <td>
+        <button type="button" className="btn btn-link p-0 text-dark fw-bold text-decoration-none" onClick={onNavigateToCategory}>
+          {category.category_name}
+        </button>
+        <div className="small text-secondary">{category.description}</div>
+      </td>
+      <td>{category.topics}</td>
+      <td>{questionTotal === null ? '—' : questionTotal}</td>
+      <td>—</td>
+      <td>{categoryStatus === 'No Data' ? 'No Data' : <><span className={`admin-status-dot ${categoryStatus.toLowerCase()}`}>●</span> {categoryStatus}</>}</td>
+      <td>
+        <NavLink to={`/admin/quizzes/category/${category._id}`} className="btn btn-link p-0 me-2">🔍</NavLink>
+      </td>
+    </tr>
   )
 }
 

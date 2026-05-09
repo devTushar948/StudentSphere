@@ -3,11 +3,17 @@ import { useEffect, useState, useRef } from "react";
 import { getToken, getUserRole, markUserLoggedOut } from "../utils/auth";
 import { rules, useFormValidation } from "../validation/formValidation";
 
+const defaultAvatar = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=240&q=80";
+
 function AdminProfileEditPage() {
   const navigate = useNavigate();
   const hasLoadedRef = useRef(false);
+  const fileInputRef = useRef(null);
+  const previewObjectUrlRef = useRef(null);
   const [submitMessage, setSubmitMessage] = useState("");
   const [submitError, setSubmitError] = useState("");
+  const [profileFile, setProfileFile] = useState(null);
+  const [profilePreview, setProfilePreview] = useState(defaultAvatar);
 
   const phoneNumberRule = (value) => {
     if (!value || !value.trim()) return "Phone number is required";
@@ -75,25 +81,52 @@ function AdminProfileEditPage() {
       setSubmitError("");
       try {
         const token = getToken();
-        const response = await fetch("/api/admins/profile", {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            name: formValues.fullName,
-            email: formValues.email,
-            phone_no: formValues.phoneNumber.replace(/[\s()-]/g, ""),
-            location: formValues.location,
-            bio: formValues.about,
-            social_links: {
-              linkedin: formValues.linkedin,
-              twitter: formValues.twitter,
-              website: formValues.website,
+        let response;
+
+        if (profileFile) {
+          // Use FormData when uploading a file
+          const payload = new FormData();
+          payload.append("name", formValues.fullName);
+          payload.append("email", formValues.email);
+          payload.append("phone_no", formValues.phoneNumber.replace(/[\s()-]/g, ""));
+          payload.append("location", formValues.location);
+          payload.append("bio", formValues.about);
+          payload.append("social_links", JSON.stringify({
+            linkedin: formValues.linkedin,
+            twitter: formValues.twitter,
+            website: formValues.website,
+          }));
+          payload.append("profile_pic", profileFile);
+
+          response = await fetch("/api/admins/profile", {
+            method: "PUT",
+            headers: {
+              Authorization: `Bearer ${token}`,
             },
-          }),
-        });
+            body: payload,
+          });
+        } else {
+          // Use JSON when no file is selected
+          response = await fetch("/api/admins/profile", {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              name: formValues.fullName,
+              email: formValues.email,
+              phone_no: formValues.phoneNumber.replace(/[\s()-]/g, ""),
+              location: formValues.location,
+              bio: formValues.about,
+              social_links: {
+                linkedin: formValues.linkedin,
+                twitter: formValues.twitter,
+                website: formValues.website,
+              },
+            }),
+          });
+        }
 
         const data = await response.json();
         if (!response.ok) {
@@ -101,6 +134,10 @@ function AdminProfileEditPage() {
         }
 
         setSubmitMessage("Admin profile changes saved successfully.");
+        if (previewObjectUrlRef.current) {
+          URL.revokeObjectURL(previewObjectUrlRef.current);
+          previewObjectUrlRef.current = null;
+        }
         setTimeout(() => {
           navigate("/admin/profile");
         }, 1500);
@@ -144,6 +181,9 @@ function AdminProfileEditPage() {
         setFieldValue("linkedin", profile.social_links?.linkedin || "");
         setFieldValue("twitter", profile.social_links?.twitter || "");
         setFieldValue("website", profile.social_links?.website || "");
+        if (profile.profile_pic) {
+          setProfilePreview(`/uploads/profilePics/${profile.profile_pic}`);
+        }
       } catch (error) {
         setSubmitError(error.message || "Failed to load profile");
       }
@@ -156,44 +196,25 @@ function AdminProfileEditPage() {
     <div className="admin-dashboard-page">
       <aside className="admin-sidebar">
         <div>
-          <div className="admin-brand-wrap">
+          <NavLink to="/home" className="admin-brand-wrap text-decoration-none">
             <div className="student-brand-icon">✦</div>
             <div>
               <p className="admin-brand-title mb-0">Student Sphere</p>
               <p className="admin-brand-subtitle mb-0">Admin Console</p>
             </div>
-          </div>
+          </NavLink>
 
           <nav className="admin-nav mt-3">
-            <NavLink to="/admin/dashboard" className="btn admin-nav-item">
-              ▣ Dashboard
-            </NavLink>
-            <NavLink to="/admin/users" className="btn admin-nav-item">
-              ◌ Users
-            </NavLink>
-            <NavLink to="/admin/quizzes" className="btn admin-nav-item">
-              ◍ Quizzes
-            </NavLink>
-            <NavLink to="/admin/ideas" className="btn admin-nav-item">
-              ◉ Ideas Hub
-            </NavLink>
-            <NavLink to="/admin/profile" className="btn admin-nav-item active">
-              ⚙ Settings
-            </NavLink>
+            <NavLink to="/admin/dashboard" className="btn admin-nav-item">▣ Dashboard</NavLink>
+            <NavLink to="/admin/users" className="btn admin-nav-item">◌ Users</NavLink>
+            <NavLink to="/admin/quizzes" className="btn admin-nav-item">◍ Quizzes</NavLink>
+            <NavLink to="/admin/ideas" className="btn admin-nav-item">◉ Ideas Hub</NavLink>
+            <NavLink to="/admin/profile" className="btn admin-nav-item active">⚙ Settings</NavLink>
           </nav>
         </div>
 
         <div>
-          <button type="button" className="btn admin-nav-item w-100 mb-3">
-            ◔ Support
-          </button>
-          <button
-            type="button"
-            className="btn admin-nav-item w-100 text-danger"
-            onClick={handleLogout}
-          >
-            ↪ Logout
-          </button>
+          <button type="button" className="btn admin-nav-item w-100 text-danger" onClick={handleLogout}>↪ Logout</button>
         </div>
       </aside>
 
@@ -205,20 +226,8 @@ function AdminProfileEditPage() {
             placeholder="Search dashboard..."
           />
           <div className="d-flex align-items-center gap-2">
-            <button
-              type="button"
-              className="btn admin-icon-btn"
-              aria-label="Notifications"
-            >
-              🔔
-            </button>
-            <button
-              type="button"
-              className="btn admin-icon-btn"
-              aria-label="Settings"
-            >
-              ⚙
-            </button>
+            <button type="button" className="btn admin-icon-btn" aria-label="Notifications">🔔</button>
+            <button type="button" className="btn admin-icon-btn" aria-label="Settings">⚙</button>
             <div className="profile-dot" aria-hidden="true"></div>
           </div>
         </header>
@@ -240,8 +249,12 @@ function AdminProfileEditPage() {
           <div className="card border-0 shadow-sm admin-edit-card mb-4 admin-profile-photo-card">
             <div className="card-body p-3 p-md-4 d-flex align-items-center justify-content-between gap-3 flex-wrap">
               <div className="d-flex align-items-center gap-3">
-                <div className="admin-profile-avatar-frame">
-                  <div className="admin-profile-avatar-icon">👤</div>
+                <div className="admin-profile-avatar-frame" style={{ overflow: "hidden" }}>
+                  <img
+                    src={profilePreview}
+                    alt="Profile"
+                    style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }}
+                  />
                 </div>
                 <div>
                   <p className="h4 fw-bold mb-1">Profile Photo</p>
@@ -250,9 +263,51 @@ function AdminProfileEditPage() {
                   </p>
                 </div>
               </div>
-              <button type="button" className="btn admin-upload-new-btn">
-                Upload New
-              </button>
+              <div className="d-flex align-items-center gap-2">
+                <button
+                  type="button"
+                  className="btn admin-upload-new-btn"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  Upload New
+                </button>
+                {profileFile && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-secondary"
+                    onClick={() => {
+                      setProfileFile(null);
+                      if (previewObjectUrlRef.current) {
+                        URL.revokeObjectURL(previewObjectUrlRef.current);
+                        previewObjectUrlRef.current = null;
+                      }
+                      setProfilePreview(defaultAvatar);
+                      if (fileInputRef.current) fileInputRef.current.value = "";
+                    }}
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className="d-none"
+                onChange={(e) => {
+                  const file = e.target.files?.[0] || null;
+                  if (previewObjectUrlRef.current) {
+                    URL.revokeObjectURL(previewObjectUrlRef.current);
+                    previewObjectUrlRef.current = null;
+                  }
+                  if (file) {
+                    const url = URL.createObjectURL(file);
+                    previewObjectUrlRef.current = url;
+                    setProfilePreview(url);
+                  }
+                  setProfileFile(file);
+                }}
+              />
             </div>
           </div>
 
@@ -293,13 +348,10 @@ function AdminProfileEditPage() {
                     </label>
                     <input
                       name="email"
-                      className={getInputClass(
-                        "email",
-                        "form-control admin-edit-input",
-                      )}
+                      className="form-control admin-edit-input bg-light text-muted"
                       value={values.email}
-                      onChange={handleChange}
-                      onBlur={handleBlur}
+                      readOnly
+                      disabled
                     />
                     {errors.email && (
                       <div className="invalid-feedback d-block small">

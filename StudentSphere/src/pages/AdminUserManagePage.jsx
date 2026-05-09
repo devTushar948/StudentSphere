@@ -1,68 +1,123 @@
-import { NavLink, useNavigate } from 'react-router-dom'
-import { markUserLoggedOut } from '../utils/auth'
+import { useEffect, useState } from 'react'
+import { NavLink, useNavigate, useLocation } from 'react-router-dom'
+import { getToken, markUserLoggedOut } from '../utils/auth'
 
-const users = [
-  {
-    id: 'alex-rivera',
-    name: 'Alex Rivera',
-    joined: 'Joined Jan 12, 2024',
-    email: 'alex.rivera@example.com',
-    role: 'Student',
-    status: 'Active',
-    statusTone: 'active',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=120&q=80',
-  },
-  {
-    id: 'sarah-jenkins',
-    name: 'Sarah Jenkins',
-    joined: 'Joined Dec 05, 2023',
-    email: 'sarah.j@mentors.edu',
-    role: 'Mentor',
-    status: 'Active',
-    statusTone: 'active',
-    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=120&q=80',
-  },
-  {
-    id: 'marcus-thorne',
-    name: 'Marcus Thorne',
-    joined: 'Joined 2 days ago',
-    email: 'm.thorne@student.com',
-    role: 'Student',
-    status: 'Pending',
-    statusTone: 'pending',
-    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&q=80',
-  },
-  {
-    id: 'eleanor-rigby',
-    name: 'Eleanor Rigby',
-    joined: 'Joined Mar 18, 2023',
-    email: 'e.rigby@sphere.admin',
-    role: 'Admin',
-    status: 'Inactive',
-    statusTone: 'inactive',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80',
-  },
-]
+const ADMIN_USER_OVERRIDES_KEY = 'studentsphere-admin-user-overrides'
+
+function readUserOverrides() {
+  try {
+    return JSON.parse(localStorage.getItem(ADMIN_USER_OVERRIDES_KEY) || '{}')
+  } catch (error) {
+    return {}
+  }
+}
 
 function AdminUserManagePage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const [users, setUsers] = useState([])
+  // Initialize role filter from URL query (e.g. ?role=Student)
+  const [roleFilter, setRoleFilter] = useState(() => {
+    try {
+      const params = new URLSearchParams(location.search)
+      return params.get('role') || 'All Roles'
+    } catch (err) {
+      return 'All Roles'
+    }
+  })
+  const [statusFilter, setStatusFilter] = useState('All Status')
+  const [loading, setLoading] = useState(true)
 
   const handleLogout = () => {
     markUserLoggedOut()
     navigate('/home', { replace: true })
   }
 
+  const handleDeleteUser = async (user) => {
+    if (!window.confirm(`Delete ${user.name}? This action cannot be undone.`)) {
+      return
+    }
+
+    try {
+      const token = getToken()
+      if (!token) {
+        throw new Error('You are not logged in')
+      }
+
+      const response = await fetch(`/api/admins/users/${user._id}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to delete user')
+      }
+
+      setUsers((currentUsers) => currentUsers.filter((currentUser) => currentUser._id !== user._id))
+    } catch (error) {
+      window.alert(error.message || 'Failed to delete user')
+    }
+  }
+
+  useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        setLoading(true)
+        const token = getToken()
+        if (!token) return
+
+        let url = '/api/admins/users'
+        const params = new URLSearchParams()
+        if (roleFilter !== 'All Roles') {
+          params.append('role', roleFilter)
+        }
+        if (statusFilter !== 'All Status') {
+          params.append('status', statusFilter)
+        }
+        if (params.toString()) {
+          url += `?${params.toString()}`
+        }
+
+        const response = await fetch(url, {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        })
+
+        if (!response.ok) throw new Error('Failed to fetch')
+        
+        const data = await response.json()
+        const overrides = readUserOverrides()
+        const mergedUsers = (data.users || []).map((user) => {
+          const override = overrides[user._id]
+          return override ? { ...user, ...override, profile_pic: override.profile_pic ?? user.profile_pic } : user
+        })
+        setUsers(mergedUsers)
+      } catch (error) {
+        console.error("Failed to load users", error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchUsers()
+  }, [roleFilter, statusFilter])
+
   return (
     <div className="admin-dashboard-page">
       <aside className="admin-sidebar">
         <div>
-          <div className="admin-brand-wrap">
+          <NavLink to="/home" className="admin-brand-wrap text-decoration-none">
             <div className="student-brand-icon">✦</div>
             <div>
               <p className="admin-brand-title mb-0">Student Sphere</p>
               <p className="admin-brand-subtitle mb-0">Admin Console</p>
             </div>
-          </div>
+          </NavLink>
 
           <nav className="admin-nav mt-3">
             <NavLink to="/admin/dashboard" className="btn admin-nav-item">▣ Dashboard</NavLink>
@@ -74,7 +129,6 @@ function AdminUserManagePage() {
         </div>
 
         <div>
-          <button type="button" className="btn admin-nav-item w-100 mb-3">◔ Support</button>
           <button type="button" className="btn admin-nav-item w-100 text-danger" onClick={handleLogout}>↪ Logout</button>
         </div>
       </aside>
@@ -96,8 +150,25 @@ function AdminUserManagePage() {
           <div className="card border-0 shadow-sm admin-filter-card mb-3">
             <div className="card-body p-2 p-md-3 d-flex flex-wrap gap-2">
               <input type="search" className="form-control admin-users-search" placeholder="Search by name, email, or ID..." />
-              <select className="form-select admin-filter-select"><option>All Roles</option></select>
-              <select className="form-select admin-filter-select"><option>All Status</option></select>
+              <select 
+                className="form-select admin-filter-select"
+                value={roleFilter}
+                onChange={(e) => setRoleFilter(e.target.value)}
+              >
+                <option value="All Roles">All Roles</option>
+                <option value="Admin">Admin</option>
+                <option value="Mentor">Mentor</option>
+                <option value="Student">Student</option>
+              </select>
+              <select 
+                className="form-select admin-filter-select"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+              >
+                <option value="All Status">All Status</option>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
               <button type="button" className="btn btn-light border admin-filter-btn">☰ Filter</button>
             </div>
           </div>
@@ -115,47 +186,65 @@ function AdminUserManagePage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {users.map((user) => (
-                    <tr key={user.email}>
-                      <td>
-                        <div className="d-flex align-items-center gap-2">
-                          <img src={user.avatar} alt={user.name} className="admin-table-avatar" />
-                          <div>
-                            <p className="mb-0 fw-semibold">{user.name}</p>
-                            <p className="mb-0 small text-secondary">{user.joined}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="text-secondary">{user.email}</td>
-                      <td><span className={`admin-role-pill role-${user.role.toLowerCase()}`}>{user.role}</span></td>
-                      <td><span className={`admin-status-dot ${user.statusTone}`}>●</span> {user.status}</td>
-                      <td className="text-secondary">
-                        <NavLink
-                          to={`/admin/users/${user.id}/edit`}
-                          state={{ user }}
-                          className="btn btn-link p-0 text-secondary text-decoration-none me-2"
-                          aria-label={`Edit ${user.name}`}
-                        >
-                          ✎
-                        </NavLink>
-                        <button type="button" className="btn btn-link p-0 text-secondary text-decoration-none" aria-label={`Delete ${user.name}`}>
-                          🗑
-                        </button>
-                      </td>
+                  {loading ? (
+                    <tr>
+                      <td colSpan="5" className="text-center py-4 text-secondary">Loading users...</td>
                     </tr>
-                  ))}
+                  ) : users.length === 0 ? (
+                    <tr>
+                      <td colSpan="5" className="text-center py-4 text-secondary">No users found.</td>
+                    </tr>
+                  ) : (
+                    users.map((user) => {
+                      const avatarUrl = user.profile_pic ? `/uploads/profilePics/${user.profile_pic}` : 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=120&q=80';
+                      const displayRole = user.role ? `${user.role.charAt(0).toUpperCase()}${user.role.slice(1)}` : 'Unknown';
+                      const status = user.status || 'Active';
+                      const normalizedStatus = status.toLowerCase();
+                      const statusTone = normalizedStatus === 'active'
+                        ? 'active'
+                        : (normalizedStatus === 'inactive' || normalizedStatus === 'suspended' ? 'inactive' : 'pending');
+
+                      return (
+                        <tr key={user._id || user.email}>
+                          <td>
+                            <div className="d-flex align-items-center gap-2">
+                              <img src={avatarUrl} alt={user.name} className="admin-table-avatar" />
+                              <div>
+                                <p className="mb-0 fw-semibold">{user.name}</p>
+                                <p className="mb-0 small text-secondary">Joined {new Date(user.createdAt).toLocaleDateString()}</p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="text-secondary">{user.email}</td>
+                          <td><span className={`admin-role-pill role-${displayRole.toLowerCase()}`}>{displayRole}</span></td>
+                          <td><span className={`admin-status-dot ${statusTone}`}>●</span> {status}</td>
+                          <td className="text-secondary">
+                            <NavLink
+                              to={`/admin/users/${user._id}/edit`}
+                              state={{ user }}
+                              className="btn btn-link p-0 text-secondary text-decoration-none me-2"
+                              aria-label={`Edit ${user.name}`}
+                            >
+                              ✎
+                            </NavLink>
+                            <button
+                              type="button"
+                              className="btn btn-link p-0 text-secondary text-decoration-none"
+                              aria-label={`Delete ${user.name}`}
+                              onClick={() => handleDeleteUser(user)}
+                            >
+                              🗑
+                            </button>
+                          </td>
+                        </tr>
+                      )
+                    })
+                  )}
                 </tbody>
               </table>
             </div>
             <div className="admin-table-footer d-flex justify-content-between align-items-center p-3">
-              <span className="small text-secondary">Showing 1 to 4 of 124 results</span>
-              <div className="d-flex gap-1">
-                <button type="button" className="btn btn-light border btn-sm">Previous</button>
-                <button type="button" className="btn btn-primary btn-sm px-3">1</button>
-                <button type="button" className="btn btn-light border btn-sm px-3">2</button>
-                <button type="button" className="btn btn-light border btn-sm px-3">3</button>
-                <button type="button" className="btn btn-light border btn-sm">Next</button>
-              </div>
+              <span className="small text-secondary">Showing {users.length} results</span>
             </div>
           </div>
         </main>

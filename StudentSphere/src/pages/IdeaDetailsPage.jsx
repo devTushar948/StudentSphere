@@ -1,58 +1,21 @@
+import { useEffect, useMemo, useState } from 'react'
 import { NavLink, useParams } from 'react-router-dom'
 import Header from '../components/layout/Header'
 import Footer from '../components/layout/Footer'
+import { getIdeaById, getIdeaComments } from '../utils/ideaApi'
 
-const ideaDetails = {
-  'ai-personalized-learning-assistant': {
-    category: 'Education Technology',
-    stage: 'Concept Phase',
-    title: 'AI-Driven Personalized Learning Assistant for Neurodivergent Students',
-    date: 'Oct 24, 2023',
-    readTime: '8 min read',
-    views: '1.2k views',
-    heroImage: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1500&q=80',
-    intro:
-      'The current educational landscape often fails to accommodate the diverse cognitive needs of neurodivergent students. Our proposal introduces Synapse, an AI-powered companion designed to bridge this gap by dynamically adapting curriculum delivery based on real-time cognitive load indicators.',
-    challenge:
-      'Traditional Learning Management Systems (LMS) are linear. They assume a one-size-fits-all progression. For students with ADHD or Dyslexia, this linear path often leads to cognitive fatigue or disengagement. Synapse aims to solve this by implementing a non-linear, multi-modal feedback loop.',
-    imageOne: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1200&q=80',
-    imageTwo: 'https://images.unsplash.com/photo-1516116216624-53e697fedbea?auto=format&fit=crop&w=1200&q=80',
-    features: [
-      'Dynamic Scaffolding: AI identifies when a student is struggling and provides immediate, simplified breakdowns of complex concepts.',
-      'Multi-modal Transformation: Text-heavy content is automatically converted into interactive diagrams, audio summaries, or gamified challenges.',
-      'Predictive Focus Alerts: Using subtle engagement tracking to suggest breaks or shifts in medium before burnout occurs.',
-    ],
-    author: {
-      name: 'Liam Carter',
-      slug: 'liam-carter',
-      role: 'MSc Artificial Intelligence',
-      note:
-        'Passionate about leveraging machine learning to build inclusive educational tools for the next generation of thinkers.',
-      image: 'https://images.unsplash.com/photo-1568602471122-7832951cc4c5?auto=format&fit=crop&w=240&q=80',
-    },
-  },
+function stripHtml(value = '') {
+  return String(value).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
-const fallbackIdea = {
-  category: 'Innovation',
-  stage: 'Draft',
-  title: 'Idea Details',
-  date: 'Oct 24, 2023',
-  readTime: '5 min read',
-  views: '980 views',
-  heroImage: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1500&q=80',
-  intro: 'Detailed article content for this idea will be available soon.',
-  challenge: 'Core challenge section is under preparation.',
-  imageOne: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1200&q=80',
-  imageTwo: 'https://images.unsplash.com/photo-1516116216624-53e697fedbea?auto=format&fit=crop&w=1200&q=80',
-  features: ['Feature details will be updated soon.'],
-  author: {
-    name: 'Student Author',
-    slug: 'project-author',
-    role: 'Innovation Lab',
-    note: 'Author details are coming soon.',
-    image: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=240&q=80',
-  },
+function formatRelativeTime(value) {
+  if (!value) return 'Just now'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return 'Just now'
+  const diffHours = Math.max(1, Math.round((Date.now() - date.getTime()) / (1000 * 60 * 60)))
+  if (diffHours < 24) return `${diffHours} hour${diffHours === 1 ? '' : 's'} ago`
+  const diffDays = Math.max(1, Math.round(diffHours / 24))
+  return `${diffDays} day${diffDays === 1 ? '' : 's'} ago`
 }
 
 function formatSlugName(slug) {
@@ -65,10 +28,109 @@ function formatSlugName(slug) {
 
 function IdeaDetailsPage() {
   const { ideaSlug } = useParams()
+  const [idea, setIdea] = useState(null)
+  const [comments, setComments] = useState([])
+  const [loading, setLoading] = useState(true)
 
-  const idea = ideaDetails[ideaSlug] || {
-    ...fallbackIdea,
-    title: formatSlugName(ideaSlug) || fallbackIdea.title,
+  useEffect(() => {
+    let mounted = true
+
+    const loadIdea = async () => {
+      setLoading(true)
+      try {
+        const response = await getIdeaById(ideaSlug)
+        if (!mounted) return
+        setIdea(response?.idea || null)
+
+        const commentsResponse = await getIdeaComments(ideaSlug)
+        if (!mounted) return
+        setComments(commentsResponse?.comments || [])
+      } catch {
+        if (mounted) {
+          setIdea(null)
+          setComments([])
+        }
+      } finally {
+        if (mounted) setLoading(false)
+      }
+    }
+
+    loadIdea()
+
+    return () => {
+      mounted = false
+    }
+  }, [ideaSlug])
+
+  const derivedIdea = useMemo(() => {
+    if (!idea) return null
+
+    const author = idea.author_id || {}
+    const categoryName = idea.category?.name || idea.category?.category_name || 'Innovation'
+    const descriptionText = stripHtml(idea.description || '')
+    const intro = descriptionText || 'Detailed article content for this idea will be available soon.'
+    const sentences = intro.split(/[.!?]/).map((piece) => piece.trim()).filter(Boolean)
+    const challenge = sentences.slice(1).join('. ') || intro
+    const heroImage = idea.hero_image || idea.media?.[0] || 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1500&q=80'
+    const extraImages = idea.media?.length > 1 ? idea.media.slice(1, 3) : [heroImage, heroImage]
+    const features = (idea.attachments?.length > 0 ? idea.attachments : idea.tags || []).map((item) => String(item))
+
+    return {
+      category: categoryName,
+      stage: idea.status || 'Draft',
+      title: idea.title || 'Idea Details',
+      date: idea.createdAt ? new Date(idea.createdAt).toLocaleDateString() : 'Recently',
+      readTime: `${Math.max(3, Math.ceil((descriptionText.length || 120) / 500))} min read`,
+      views: `${idea.views_count || 0} views`,
+      heroImage,
+      intro,
+      challenge,
+      imageOne: extraImages[0],
+      imageTwo: extraImages[1],
+      features: features.length > 0 ? features : [descriptionText || 'Project details are being prepared.'],
+      author: {
+        name: author.name || 'Student Author',
+        slug: author._id || 'profile',
+        role: author.designation || author.professional_title || author.college || author.field_of_study || 'Student Researcher',
+        note: author.bio || 'Project author details are being updated.',
+        image: author.profile_pic ? `/uploads/profilePics/${author.profile_pic}` : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=240&q=80',
+      },
+    }
+  }, [idea])
+
+  const displayComments = comments.map((comment, index) => ({
+    id: comment._id || index + 1,
+    name: comment.author_id?.name || 'Community Member',
+    text: comment.text,
+    ago: comment.createdAt ? formatRelativeTime(comment.createdAt) : 'Just now',
+    highlight: index === 0,
+    image: comment.author_id?.profile_pic ? `/uploads/profilePics/${comment.author_id.profile_pic}` : 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=120&q=80',
+  }))
+
+  if (loading) {
+    return (
+      <div className="idea-details-page bg-body-tertiary min-vh-100 d-flex flex-column">
+        <Header variant="main" showSearch searchPlaceholder="Search ideas..." />
+        <main className="py-4 py-md-5 flex-grow-1">
+          <div className="container text-secondary py-5">Loading idea details...</div>
+        </main>
+        <Footer variant="main" />
+      </div>
+    )
+  }
+
+  const activeIdea = derivedIdea
+
+  if (!activeIdea) {
+    return (
+      <div className="idea-details-page bg-body-tertiary min-vh-100 d-flex flex-column">
+        <Header variant="main" showSearch searchPlaceholder="Search ideas..." />
+        <main className="py-4 py-md-5 flex-grow-1">
+          <div className="container py-5 text-secondary">Idea not found.</div>
+        </main>
+        <Footer variant="main" />
+      </div>
+    )
   }
 
   return (
@@ -88,32 +150,32 @@ function IdeaDetailsPage() {
           <div className="row g-3 g-lg-4 align-items-start">
             <div className="col-12 col-lg-8">
               <div className="d-flex flex-wrap gap-2 mb-3">
-                <span className="idea-detail-chip chip-category">{idea.category}</span>
-                <span className="idea-detail-chip chip-stage">{idea.stage}</span>
+                <span className="idea-detail-chip chip-category">{activeIdea.category}</span>
+                <span className="idea-detail-chip chip-stage">{activeIdea.stage}</span>
               </div>
 
-              <h1 className="idea-detail-title mb-3">{idea.title}</h1>
-              <p className="text-secondary mb-3">Published on {idea.date} • {idea.readTime} • {idea.views}</p>
+              <h1 className="idea-detail-title mb-3">{activeIdea.title}</h1>
+              <p className="text-secondary mb-3">Published on {activeIdea.date} • {activeIdea.readTime} • {activeIdea.views}</p>
 
-              <img src={idea.heroImage} alt={idea.title} className="idea-detail-hero mb-3" />
+              <img src={activeIdea.heroImage} alt={activeIdea.title} className="idea-detail-hero mb-3" />
 
-              <p className="idea-detail-text">{idea.intro}</p>
+              <p className="idea-detail-text">{activeIdea.intro}</p>
 
               <h2 className="h3 fw-bold mt-4 mb-2">The Core Challenge</h2>
-              <p className="idea-detail-text">{idea.challenge}</p>
+              <p className="idea-detail-text">{activeIdea.challenge}</p>
 
               <div className="row g-3 mb-3">
                 <div className="col-12 col-md-6">
-                  <img src={idea.imageOne} alt="Challenge analytics" className="idea-detail-subimage" />
+                  <img src={activeIdea.imageOne} alt="Challenge analytics" className="idea-detail-subimage" />
                 </div>
                 <div className="col-12 col-md-6">
-                  <img src={idea.imageTwo} alt="Architecture workflow" className="idea-detail-subimage" />
+                  <img src={activeIdea.imageTwo} alt="Architecture workflow" className="idea-detail-subimage" />
                 </div>
               </div>
 
               <h3 className="h4 fw-bold mb-2">Key Features</h3>
               <div className="d-grid gap-2 mb-4">
-                {idea.features.map((feature) => (
+                {activeIdea.features.map((feature) => (
                   <p className="mb-0 idea-detail-text" key={feature}>• {feature}</p>
                 ))}
               </div>
@@ -123,22 +185,14 @@ function IdeaDetailsPage() {
                 <NavLink to={`/ideas-hub/${ideaSlug}/discussion`} className="btn btn-primary btn-sm px-3">Post Comment</NavLink>
               </div>
 
-              <div className="card border-0 shadow-sm idea-comment-card mb-3">
-                <div className="card-body p-3">
-                  <p className="small text-primary fw-semibold mb-2">Mentor Feedback</p>
-                  <p className="small text-secondary mb-0">
-                    This is an exceptional approach to cognitive load theory. Have you considered how predictive focus alerts might handle false positives? I would love to see more data on your planned user testing phase.
-                  </p>
+              {displayComments.slice(0, 2).map((comment) => (
+                <div className="card border-0 shadow-sm idea-comment-card mb-3" key={comment.id}>
+                  <div className="card-body p-3">
+                    <p className={`small fw-semibold mb-2 ${comment.highlight ? 'text-primary' : 'text-secondary'}`}>{comment.name}</p>
+                    <p className="small text-secondary mb-0">{comment.text}</p>
+                  </div>
                 </div>
-              </div>
-
-              <div className="card border-0 shadow-sm idea-comment-card">
-                <div className="card-body p-3">
-                  <p className="small text-secondary mb-0">
-                    As a student with ADHD, I can see how this would have changed my first year at university. The multi-modal transformation feature is something I have not seen implemented effectively before.
-                  </p>
-                </div>
-              </div>
+              ))}
             </div>
 
             <div className="col-12 col-lg-4">
@@ -146,14 +200,14 @@ function IdeaDetailsPage() {
                 <div className="card-body p-3 p-md-4">
                   <h3 className="h5 fw-bold mb-3">About the Author</h3>
                   <div className="d-flex align-items-center gap-2 mb-2">
-                    <img src={idea.author.image} alt={idea.author.name} className="idea-author-avatar" />
+                    <img src={activeIdea.author.image} alt={activeIdea.author.name} className="idea-author-avatar" />
                     <div>
-                      <p className="fw-semibold mb-0">{idea.author.name}</p>
-                      <p className="small text-secondary mb-0">{idea.author.role}</p>
+                      <p className="fw-semibold mb-0">{activeIdea.author.name}</p>
+                      <p className="small text-secondary mb-0">{activeIdea.author.role}</p>
                     </div>
                   </div>
-                  <p className="small text-secondary mb-3">{idea.author.note}</p>
-                  <NavLink to={`/profile/${idea.author.slug}`} className="btn btn-primary w-100">Contact Author</NavLink>
+                  <p className="small text-secondary mb-3">{activeIdea.author.note}</p>
+                  <NavLink to={`/profile/${activeIdea.author.slug}`} className="btn btn-primary w-100">Contact Author</NavLink>
                 </div>
               </div>
 
@@ -161,13 +215,13 @@ function IdeaDetailsPage() {
                 <div className="card-body p-3 p-md-4">
                   <div className="d-flex justify-content-between align-items-center mb-3">
                     <h3 className="h5 fw-bold mb-0">Mentors Following</h3>
-                    <span className="small text-secondary">12</span>
+                    <span className="small text-secondary">{displayComments.length}</span>
                   </div>
 
                   <div className="d-grid gap-2">
-                    <div className="idea-mentor-row"><span>Prof. Marcus Thorne</span><small>EdTech Strategy</small></div>
-                    <div className="idea-mentor-row"><span>Elena Rodriguez</span><small>UI/UX Accessibility</small></div>
-                    <div className="idea-mentor-row"><span>Dr. Sarah Chen</span><small>ML Engineering</small></div>
+                    {displayComments.slice(0, 3).map((comment) => (
+                      <div className="idea-mentor-row" key={comment.id}><span>{comment.name}</span><small>{comment.ago}</small></div>
+                    ))}
                   </div>
 
                   <NavLink to="/mentor" className="btn btn-light border w-100 mt-3">View All Mentors</NavLink>

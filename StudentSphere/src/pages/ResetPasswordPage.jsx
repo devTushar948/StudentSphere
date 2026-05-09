@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { rules, useFormValidation } from "../validation/formValidation";
 
 function ResetPasswordPage() {
   const navigate = useNavigate();
-  const { token } = useParams();
+  const location = useLocation();
+  const { tempToken, email } = location.state || {};
   const [submitMessage, setSubmitMessage] = useState("");
   const [submitError, setSubmitError] = useState("");
 
@@ -35,6 +36,13 @@ function ResetPasswordPage() {
     onSubmit: async (formValues) => {
       setSubmitMessage("");
       setSubmitError("");
+      
+      if (!tempToken || !email) {
+        setSubmitError("Session expired. Please verify OTP again.");
+        setTimeout(() => navigate("/forgot-password"), 2000);
+        return;
+      }
+
       try {
         const response = await fetch("/api/auth/reset-password", {
           method: "POST",
@@ -42,7 +50,8 @@ function ResetPasswordPage() {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            token,
+            tempToken,
+            email,
             password: formValues.newPassword,
           }),
         });
@@ -95,6 +104,27 @@ function ResetPasswordPage() {
     { label: "One number", ok: hasNumber },
     { label: "Special character", ok: hasSpecial },
   ];
+
+  if (!tempToken || !email) {
+    return (
+      <main className="forgot-layout">
+        <section className="forgot-form-panel">
+          <div className="forgot-form-wrap">
+            <p className="text-danger mb-4">
+              Session expired or invalid. Please start the password reset process again.
+            </p>
+            <button
+              type="button"
+              className="btn login-submit-btn"
+              onClick={() => navigate("/forgot-password")}
+            >
+              ← Back to Forgot Password
+            </button>
+          </div>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="forgot-layout">
@@ -201,9 +231,9 @@ function ResetPasswordPage() {
           <button
             type="button"
             className="btn btn-link text-decoration-none fw-semibold forgot-back-btn"
-            onClick={() => navigate("/login")}
+            onClick={() => navigate("/forgot-password")}
           >
-            ← Back to Sign In
+            ← Back to Forgot Password
           </button>
         </div>
       </section>

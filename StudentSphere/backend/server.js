@@ -5,6 +5,9 @@ import dotenv from "dotenv";
 import path from "path";
 import { fileURLToPath } from "url";
 
+// Load environment variables FIRST
+dotenv.config();
+
 // Import routes
 import registerRoutes from "./routes/registerRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
@@ -17,12 +20,13 @@ import quizAttemptRoutes from "./routes/quizAttemptRoutes.js";
 import leaderboardRoutes from "./routes/leaderboardRoutes.js";
 import quizCategoryRoutes from "./routes/quizCategoryRoutes.js";
 import ideaRoutes from "./routes/ideaRoutes.js";
+import ideaCommentRoutes from "./routes/ideaCommentRoutes.js";
 import ideaCategoryRoutes from "./routes/ideaCategoryRoutes.js";
+import uploadRoutes from "./routes/uploadRoutes.js";
+import debugRoutes from "./routes/debugRoutes.js";
 
 // Import middleware
 import { errorHandler } from "./middleware/errorHandler.js";
-
-dotenv.config();
 
 import connectDB from "./config/database.js";
 
@@ -57,7 +61,12 @@ app.use("/api/quiz-attempts", quizAttemptRoutes);
 app.use("/api/leaderboard", leaderboardRoutes);
 app.use("/api/quiz-categories", quizCategoryRoutes);
 app.use("/api/ideas", ideaRoutes);
+app.use("/api/idea-comments", ideaCommentRoutes);
 app.use("/api/idea-categories", ideaCategoryRoutes);
+app.use("/api/uploads", uploadRoutes);
+
+// Debug routes (for development)
+app.use("/api/debug", debugRoutes);
 
 // Legacy registration route (if still needed)
 app.use("/api/register", registerRoutes);

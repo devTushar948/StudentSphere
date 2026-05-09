@@ -1,5 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
+import { Editor } from "@tinymce/tinymce-react";
+import editorConfig from "../utils/editor";
+import { getToken } from "../utils/auth";
 import { rules, useFormValidation } from "../validation/formValidation";
 import Header from "../components/layout/Header";
 import Footer from "../components/layout/Footer";
@@ -18,6 +21,10 @@ function SubmitIdeaPage() {
   const navigate = useNavigate();
   const [submitMessage, setSubmitMessage] = useState("");
   const [submitError, setSubmitError] = useState("");
+  const [heroUploading, setHeroUploading] = useState(false);
+  const [heroUrl, setHeroUrl] = useState("");
+  const [editorContent, setEditorContent] = useState("");
+  const editorRef = useRef(null);
 
   const validationRules = {
     ideaTitle: [
@@ -26,11 +33,6 @@ function SubmitIdeaPage() {
       rules.maxLength(100, "Title must not exceed 100 characters"),
     ],
     category: [rules.required("Please select a category")],
-    description: [
-      rules.required("Description is required"),
-      rules.minLength(20, "Description must be at least 20 characters"),
-      rules.maxLength(5000, "Description must not exceed 5000 characters"),
-    ],
     attachments: [],
   };
 
@@ -46,26 +48,69 @@ function SubmitIdeaPage() {
     initialValues: {
       ideaTitle: "",
       category: "",
-      description: "",
       attachments: ["project_proposal_draft.pdf"],
     },
     validationRules,
-    onSubmit: (formValues) => {
+    onSubmit: async (formValues) => {
       setSubmitMessage("");
       setSubmitError("");
+      
+      // Validate editor content
+      if (!editorContent || editorContent.trim().length < 20) {
+        setSubmitError("Description must be at least 20 characters");
+        return;
+      }
+
       try {
-        console.log("Idea submitted:", formValues);
-        setSubmitMessage(
-          "Your idea has been submitted successfully for review.",
-        );
-        setTimeout(() => {
-          navigate("/ideas-hub");
-        }, 1500);
+        const payload = {
+          title: formValues.ideaTitle,
+          category: formValues.category,
+          description: editorContent,
+          hero_image: heroUrl || null,
+          attachments: formValues.attachments || [],
+        };
+
+        const token = getToken();
+        const res = await fetch("/api/ideas", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify(payload),
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => null);
+          throw new Error(err?.message || "Failed to submit idea");
+        }
+
+        setSubmitMessage("Your idea has been submitted successfully for review.");
+        setTimeout(() => navigate("/ideas-hub"), 1200);
       } catch (error) {
         setSubmitError(error.message || "Failed to submit idea");
       }
     },
   });
+
+  const handleHeroSelect = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setHeroUploading(true);
+    try {
+      const form = new FormData();
+      form.append('hero', file);
+      const res = await fetch('/api/uploads/idea-hero', { method: 'POST', body: form });
+      if (!res.ok) throw new Error('Hero upload failed');
+      const data = await res.json();
+      setHeroUrl(data.url);
+    } catch (err) {
+      console.error(err);
+      setSubmitError('Failed to upload hero image');
+    } finally {
+      setHeroUploading(false);
+    }
+  };
 
   return (
     <div className="submit-idea-page bg-body-tertiary min-vh-100 d-flex flex-column">
@@ -152,27 +197,29 @@ function SubmitIdeaPage() {
                   <label className="form-label submit-idea-label">
                     Description
                   </label>
-                  <div className="submit-editor-toolbar">B I ≡ • ✉</div>
-                  <textarea
-                    name="description"
-                    className={getInputClass(
-                      "description",
-                      "form-control submit-idea-textarea",
-                    )}
-                    rows="6"
-                    placeholder="Describe your idea in detail... What problem does it solve? How will it be implemented?"
-                    value={values.description}
-                    onChange={handleChange}
-                    onBlur={handleBlur}
+                  <Editor
+                    ref={editorRef}
+                    value={editorContent}
+                    onEditorChange={(content) => setEditorContent(content)}
+                    init={editorConfig}
                   />
-                  {errors.description && (
-                    <div className="invalid-feedback d-block small">
-                      {errors.description}
+                  {editorContent.trim().length < 20 && (
+                    <div className="invalid-feedback d-block small" style={{ display: 'block' }}>
+                      Description must be at least 20 characters
                     </div>
                   )}
                 </div>
 
                 <div>
+                  <label className="form-label submit-idea-label">Hero Image</label>
+                  <input type="file" accept="image/*" className="form-control mb-2" onChange={handleHeroSelect} />
+                  {heroUploading && <div className="small text-secondary mb-2">Uploading hero image...</div>}
+                  {heroUrl && (
+                    <div className="mb-2">
+                      <img src={heroUrl} alt="Hero" style={{ maxWidth: '160px', borderRadius: 8 }} />
+                    </div>
+                  )}
+
                   <label className="form-label submit-idea-label">
                     Attachments
                   </label>

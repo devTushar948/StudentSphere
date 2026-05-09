@@ -1,96 +1,126 @@
-import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import Header from './layout/Header'
 import Footer from './layout/Footer'
 import QuestionNavigator from './QuestionNavigator'
 import QuestionPanel from './QuestionPanel'
 
-const programmingLevelOneQuestions = [
-  {
-    id: 1,
-    prompt: 'What is the correct time complexity of binary search on a sorted array?',
-    options: [
-      { id: 'A', label: 'O(n)' },
-      { id: 'B', label: 'O(log n)' },
-      { id: 'C', label: 'O(n log n)' },
-      { id: 'D', label: 'O(1)' },
-    ],
-    correctOption: 'B',
-    explanation: 'Binary search halves the search space in every step, giving logarithmic time complexity.',
-    hint: 'Think about divide-and-conquer complexity.',
-  },
-  {
-    id: 2,
-    prompt: 'Which JavaScript method adds one or more elements to the end of an array?',
-    options: [
-      { id: 'A', label: 'shift()' },
-      { id: 'B', label: 'unshift()' },
-      { id: 'C', label: 'push()' },
-      { id: 'D', label: 'pop()' },
-    ],
-    correctOption: 'C',
-    explanation: 'push() appends elements to the end of an array and returns the new length.',
-    hint: 'Array methods: add at end vs remove at end.',
-  },
-  {
-    id: 3,
-    prompt: 'In Object-Oriented Programming, what does encapsulation primarily mean?',
-    options: [
-      { id: 'A', label: 'Using multiple inheritance in one class' },
-      { id: 'B', label: 'Combining data and related methods in one unit with access control' },
-      { id: 'C', label: 'Converting code into machine language' },
-      { id: 'D', label: 'Writing only global functions' },
-    ],
-    correctOption: 'B',
-    explanation: 'Encapsulation binds data and behavior and controls access through public/private interfaces.',
-    hint: 'It is about data hiding and controlled access.',
-  },
-  {
-    id: 4,
-    prompt: 'Which SQL clause is used to filter rows after grouping?',
-    options: [
-      { id: 'A', label: 'WHERE' },
-      { id: 'B', label: 'ORDER BY' },
-      { id: 'C', label: 'HAVING' },
-      { id: 'D', label: 'LIMIT' },
-    ],
-    correctOption: 'C',
-    explanation: 'HAVING filters grouped results, while WHERE filters rows before grouping.',
-    hint: 'Filtering aggregate groups requires a specific clause.',
-  },
-  {
-    id: 5,
-    prompt: 'What is the output of 2 + "2" in JavaScript?',
-    options: [
-      { id: 'A', label: '4' },
-      { id: 'B', label: '22' },
-      { id: 'C', label: 'NaN' },
-      { id: 'D', label: 'undefined' },
-    ],
-    correctOption: 'B',
-    explanation: 'When one operand is a string, + performs string concatenation in JavaScript.',
-    hint: 'Type coercion with + is important in JS.',
-  },
-]
-
 function QuizPage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
   const [answers, setAnswers] = useState({})
   const [flaggedQuestions, setFlaggedQuestions] = useState([])
   const [showResult, setShowResult] = useState(false)
   const [quizStartTime] = useState(Date.now())
   const [quizEndTime, setQuizEndTime] = useState(null)
+  const [quizInfo, setQuizInfo] = useState(null)
+  const [loadingQuiz, setLoadingQuiz] = useState(true)
+  const [quizError, setQuizError] = useState(null)
 
-  const currentQuestion = programmingLevelOneQuestions[currentQuestionIndex]
-  const answeredQuestionNumbers = Object.keys(answers).map((key) => Number(key))
+  const quizId = location.state?.quizId || new URLSearchParams(location.search).get('quizId')
+
+  useEffect(() => {
+    let isCancelled = false
+
+    const fetchQuiz = async () => {
+      if (!quizId) {
+        setQuizInfo(null)
+        setQuizError('No quiz selected. Start a quiz from a category page.')
+        setLoadingQuiz(false)
+        return
+      }
+
+      setLoadingQuiz(true)
+      setQuizError(null)
+
+      try {
+        const response = await fetch(`/api/quizzes/${quizId}`)
+        if (!response.ok) {
+          throw new Error('Failed to load quiz data')
+        }
+
+        const data = await response.json()
+        const quiz = data.quiz
+        const mappedQuestions = (quiz.questions || []).map((question, index) => {
+          const letters = ['A', 'B', 'C', 'D', 'E', 'F']
+          const options = (question.options || []).map((option, optionIndex) => ({
+            id: letters[optionIndex],
+            label: option,
+          }))
+          const correctIndex = (question.options || []).findIndex((option) => option === question.correct_answer)
+
+          return {
+            id: question._id || String(index + 1),
+            prompt: question.question_text,
+            options,
+            correctOption: letters[correctIndex >= 0 ? correctIndex : 0],
+            explanation: question.explanation || 'No explanation available.',
+            hint: `Difficulty: ${question.difficulty || quiz.difficulty_level || 'Medium'}`,
+          }
+        })
+
+        if (!isCancelled) {
+          setQuizInfo({
+            id: quiz._id,
+            title: quiz.quiz_title,
+            questions: mappedQuestions,
+          })
+          setQuizError(mappedQuestions.length === 0 ? 'No Data' : null)
+          setCurrentQuestionIndex(0)
+          setAnswers({})
+          setFlaggedQuestions([])
+          setShowResult(false)
+          setQuizEndTime(null)
+        }
+      } catch (error) {
+        if (!isCancelled) {
+          setQuizError(error.message)
+          setQuizInfo(null)
+        }
+      } finally {
+        if (!isCancelled) {
+          setLoadingQuiz(false)
+        }
+      }
+    }
+
+    fetchQuiz()
+
+    return () => {
+      isCancelled = true
+    }
+  }, [quizId])
+
+  const sessionQuestions = quizInfo?.questions || []
+  const quizTitle = quizInfo?.title || 'Quiz'
+
+  if (!loadingQuiz && quizInfo && sessionQuestions.length === 0) {
+    return (
+      <div className="quiz-page bg-body-tertiary min-vh-100 d-flex align-items-center justify-content-center p-3">
+        <div className="card border-0 shadow-sm p-4 text-center" style={{ maxWidth: '520px' }}>
+          <h1 className="h4 fw-bold mb-2">No Data</h1>
+          <p className="text-secondary mb-3">This quiz does not have any questions yet.</p>
+          <button type="button" className="btn btn-primary" onClick={() => navigate('/quiz')}>
+            Back to Quizzes
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  const currentQuestion = sessionQuestions[currentQuestionIndex]
+  const answeredQuestionNumbers = sessionQuestions
+    .map((question, index) => ({ question, number: index + 1 }))
+    .filter(({ question }) => answers[question.id] !== undefined)
+    .map(({ number }) => number)
 
   const resultData = useMemo(() => {
-    const totalQuestions = programmingLevelOneQuestions.length
-    const correctCount = programmingLevelOneQuestions.filter((question) => answers[question.id] === question.correctOption).length
+    const totalQuestions = sessionQuestions.length
+    const correctCount = sessionQuestions.filter((question) => answers[question.id] === question.correctOption).length
     const incorrectCount = answeredQuestionNumbers.length - correctCount
     const skippedCount = totalQuestions - answeredQuestionNumbers.length
-    const accuracy = Math.round((correctCount / totalQuestions) * 100)
+    const accuracy = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0
 
     return {
       totalQuestions,
@@ -102,7 +132,7 @@ function QuizPage() {
       rank: '#4',
       bestStreak: Math.max(1, correctCount),
     }
-  }, [answers, answeredQuestionNumbers.length])
+  }, [answers, answeredQuestionNumbers.length, sessionQuestions])
 
   const handleSelectOption = (optionId) => {
     setAnswers((prev) => ({
@@ -134,7 +164,7 @@ function QuizPage() {
   }
 
   const handleNext = async () => {
-    if (currentQuestionIndex === programmingLevelOneQuestions.length - 1) {
+    if (currentQuestionIndex === sessionQuestions.length - 1) {
       const endTime = Date.now()
       setQuizEndTime(endTime)
       
@@ -142,9 +172,15 @@ function QuizPage() {
       
       try {
         const token = localStorage.getItem('token')
-        if (token) {
-          // Note: using placeholder quiz_id and question definitions just to satisfy integration requirements
-          // In a real flow, the quiz and questions would be fetched from the backend first and have proper MongoDB ObjectIds
+        if (token && quizInfo?.id) {
+          const submissionAnswers = Object.fromEntries(
+            Object.entries(answers).map(([questionId, selectedOptionId]) => {
+              const question = sessionQuestions.find((item) => String(item.id) === String(questionId))
+              const selectedLabel = question?.options.find((option) => option.id === selectedOptionId)?.label || selectedOptionId
+              return [questionId, selectedLabel]
+            })
+          )
+
           await fetch('http://localhost:5000/api/quiz-attempts/attempt', {
             method: 'POST',
             headers: {
@@ -152,8 +188,8 @@ function QuizPage() {
               'Authorization': `Bearer ${token}`
             },
             body: JSON.stringify({
-              quiz_id: '000000000000000000000000', // Need real quiz ID
-              answers: answers,
+              quiz_id: quizInfo.id,
+              answers: submissionAnswers,
               time_taken: timeTaken
             })
           })
@@ -177,6 +213,31 @@ function QuizPage() {
     setQuizEndTime(null)
   }
 
+  if (loadingQuiz) {
+    return (
+      <div className="quiz-page bg-body-tertiary min-vh-100 d-flex align-items-center justify-content-center">
+        <div className="text-center">
+          <div className="spinner-border mb-3" role="status" />
+          <p className="mb-0 text-secondary">Loading quiz...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (quizError && !quizInfo) {
+    return (
+      <div className="quiz-page bg-body-tertiary min-vh-100 d-flex align-items-center justify-content-center p-3">
+        <div className="card border-0 shadow-sm p-4 text-center" style={{ maxWidth: '520px' }}>
+          <h1 className="h4 fw-bold mb-2">Quiz unavailable</h1>
+          <p className="text-secondary mb-3">{quizError}</p>
+          <button type="button" className="btn btn-primary" onClick={() => navigate('/quiz')}>
+            Back to Quizzes
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   const elapsedSeconds = Math.max(1, Math.round(((quizEndTime || Date.now()) - quizStartTime) / 1000))
   const elapsedMinutes = Math.floor(elapsedSeconds / 60)
   const remainingSeconds = elapsedSeconds % 60
@@ -196,7 +257,7 @@ function QuizPage() {
                     <div className="result-medal mb-3">✦</div>
                     <h1 className="fw-bold mb-2">Quiz Completed!</h1>
                     <p className="text-secondary mb-4">
-                      Outstanding performance on "Programming Level 1". You're ahead of 92% of students this week.
+                      Outstanding performance on {quizTitle}. You're ahead of 92% of students this week.
                     </p>
 
                     <div className="row g-3 align-items-center">
@@ -248,7 +309,7 @@ function QuizPage() {
                 <h2 className="h5 fw-bold mb-3">Performance Breakdown</h2>
 
                 <div className="d-grid gap-3">
-                  {programmingLevelOneQuestions.map((question) => {
+                  {sessionQuestions.map((question) => {
                     const selectedOption = answers[question.id]
                     const selectedLabel = question.options.find((option) => option.id === selectedOption)?.label
                     const correctLabel = question.options.find((option) => option.id === question.correctOption)?.label
@@ -357,7 +418,7 @@ function QuizPage() {
         <div className="row g-0 min-vh-content">
           <div className="col-12 col-lg-3 col-xl-3">
             <QuestionNavigator
-              totalQuestions={programmingLevelOneQuestions.length}
+              totalQuestions={sessionQuestions.length}
               answeredQuestions={answeredQuestionNumbers}
               activeQuestion={currentQuestionIndex + 1}
               onQuestionSelect={handleQuestionSelect}
@@ -368,14 +429,15 @@ function QuizPage() {
             <QuestionPanel
               question={currentQuestion}
               questionNumber={currentQuestionIndex + 1}
-              totalQuestions={programmingLevelOneQuestions.length}
+              totalQuestions={sessionQuestions.length}
               selectedOption={answers[currentQuestion.id]}
               onSelectOption={handleSelectOption}
               onPrevious={handlePrevious}
               onNext={handleNext}
               onToggleFlag={handleToggleFlag}
               isFlagged={flaggedQuestions.includes(currentQuestionIndex + 1)}
-              isLastQuestion={currentQuestionIndex === programmingLevelOneQuestions.length - 1}
+              isLastQuestion={currentQuestionIndex === sessionQuestions.length - 1}
+              quizTitle={quizTitle}
             />
           </div>
         </div>

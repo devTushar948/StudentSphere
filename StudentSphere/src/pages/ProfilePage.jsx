@@ -67,6 +67,8 @@ function ProfilePage() {
   const [recentActivity, setRecentActivity] = useState([])
   const [loading, setLoading] = useState(!isPublicProfile)
   const [error, setError] = useState(null)
+  const [userStatus, setUserStatus] = useState('Active')
+  const [statusLoading, setStatusLoading] = useState(false)
 
   useEffect(() => {
     if (isPublicProfile) {
@@ -118,6 +120,7 @@ function ProfilePage() {
           field: userProfile.field_of_study || 'Student',
           role,
         })
+        setUserStatus(userProfile.status || 'Active')
 
         // Fetch stats - quizzes, ideas, mentor sessions
         try {
@@ -269,6 +272,41 @@ function ProfilePage() {
     navigate('/home', { replace: true })
   }
 
+  const handlePostIdea = () => {
+    const token = getToken()
+    if (!token) {
+      navigate('/login', { state: { from: '/ideas-hub/submit' } })
+      return
+    }
+
+    navigate('/ideas-hub/submit')
+  }
+
+  const handleToggleStatus = async () => {
+    try {
+      setStatusLoading(true)
+      const token = getToken()
+      const role = getUserRole()
+      const endpoint = role === 'student' ? '/api/students/toggle-status' : '/api/mentors/toggle-status'
+      const response = await fetch(endpoint, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      })
+
+      const data = await response.json()
+      if (response.ok) {
+        setUserStatus(data.status)
+      }
+    } catch (err) {
+      console.error('Failed to toggle status:', err)
+    } finally {
+      setStatusLoading(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="student-profile-page bg-body-tertiary min-vh-100">
@@ -316,23 +354,43 @@ function ProfilePage() {
                 <p className="text-secondary mb-0">{activeProfile.bio || activeProfile.college || 'Student Member'}</p>
               </div>
             </div>
-            {!isPublicProfile && (
-              <div className="d-flex align-items-center gap-2">
-                <NavLink to="/edit-profile" className="btn btn-primary px-4">
-                  Edit Profile
-                </NavLink>
-                <button
-                  type="button"
-                  className="btn btn-outline-danger"
-                  onClick={handleLogout}
-                >
-                  Logout
-                </button>
-              </div>
-            )}
+            <div className="d-flex align-items-center gap-2">
+              <button type="button" className="btn btn-outline-primary" onClick={handlePostIdea}>Post Idea</button>
+              {!isPublicProfile && (
+                <>
+                  <NavLink to="/edit-profile" className="btn btn-primary px-4">
+                    Edit Profile
+                  </NavLink>
+                  <button
+                    type="button"
+                    className="btn btn-outline-danger"
+                    onClick={handleLogout}
+                  >
+                    Logout
+                  </button>
+                </>
+              )}
+            </div>
           </div>
         </div>
       </section>
+
+      {!isPublicProfile && (
+        <div className="container">
+          <div className="d-flex justify-content-end mt-2 mb-0">
+            <button
+              type="button"
+              className={`btn status-toggle-btn ${userStatus === 'Active' ? 'status-active' : 'status-inactive'}`}
+              onClick={handleToggleStatus}
+              disabled={statusLoading}
+              id="student-status-toggle"
+            >
+              <span className="status-toggle-dot"></span>
+              {statusLoading ? 'Updating...' : userStatus}
+            </button>
+          </div>
+        </div>
+      )}
 
       <section className="profile-info py-4">
         <div className="container">

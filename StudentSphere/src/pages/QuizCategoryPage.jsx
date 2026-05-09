@@ -1,93 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { NavLink, useNavigate, useParams } from 'react-router-dom'
 import Header from '../components/layout/Header'
 import Footer from '../components/layout/Footer'
 import { isAuthenticated } from '../utils/auth'
-
-const categoryData = {
-  programming: {
-    title: 'Programming Quizzes',
-    summary: 'Master the core concepts of software development, from low-level data structures to modern web frameworks.',
-    total: 24,
-    quizzes: [
-      {
-        id: 1,
-        title: 'Data Structures 101',
-        difficulty: 'Medium',
-        participants: '1.2k Participants',
-        description: 'Test your knowledge on linked lists, stacks, queues, and binary trees.',
-        questions: 20,
-        duration: '15 Minutes',
-        icon: '</>',
-      },
-      {
-        id: 2,
-        title: 'Modern JavaScript ES6+',
-        difficulty: 'Easy',
-        participants: '3.5k Participants',
-        description: 'How well do you know arrow functions, destructuring, modules, and async/await?',
-        questions: 15,
-        duration: '10 Minutes',
-        icon: 'JS',
-      },
-      {
-        id: 3,
-        title: 'Advanced Graph Algorithms',
-        difficulty: 'Hard',
-        participants: '450 Participants',
-        description: 'Dijkstra, A* and Bellman-Ford for students mastering complex graph optimization.',
-        questions: 12,
-        duration: '25 Minutes',
-        icon: '->',
-      },
-      {
-        id: 4,
-        title: 'SQL Optimization & Design',
-        difficulty: 'Medium',
-        participants: '890 Participants',
-        description: 'Normalization and indexing strategies for efficient relational database schemas.',
-        questions: 25,
-        duration: '20 Minutes',
-        icon: 'DB',
-      },
-    ],
-  },
-  mathematics: {
-    title: 'Mathematics Quizzes',
-    summary: 'Build speed and accuracy across algebra, calculus, probability, and numerical reasoning.',
-    total: 18,
-    quizzes: [
-      {
-        id: 1,
-        title: 'Calculus Derivatives Drill',
-        difficulty: 'Medium',
-        participants: '980 Participants',
-        description: 'Practice derivative rules with mixed conceptual and problem-solving questions.',
-        questions: 18,
-        duration: '18 Minutes',
-        icon: 'f(x)',
-      },
-      {
-        id: 2,
-        title: 'Linear Algebra Foundations',
-        difficulty: 'Easy',
-        participants: '1.8k Participants',
-        description: 'Vectors, matrices, and transformations for first-year engineering tracks.',
-        questions: 14,
-        duration: '12 Minutes',
-        icon: 'A*B',
-      },
-    ],
-  },
-}
 
 const topPerformers = [
   { name: 'Alex Rivera', score: '12,450 XP' },
   { name: 'Sarah Chen', score: '11,200 XP' },
   { name: 'Marcus Smith', score: '9,830 XP' },
 ]
-
-const fallbackCategoryData = categoryData
 
 function formatCategoryFromSlug(slug) {
   return slug
@@ -104,25 +25,12 @@ function extractTopicFromQuizTitle(title) {
 function QuizCategoryPage() {
   const navigate = useNavigate()
   const { categorySlug } = useParams()
-  const [selectedCategory, setSelectedCategory] = useState(() => (
-    fallbackCategoryData[categorySlug] || {
-      title: `${formatCategoryFromSlug(categorySlug || 'general')} Quizzes`,
-      summary: 'Explore curated quizzes in this category and challenge yourself with timed sets.',
-      total: 8,
-      quizzes: [
-        {
-          id: 1,
-          title: 'Category Essentials',
-          difficulty: 'Easy',
-          participants: '740 Participants',
-          description: 'A quick warm-up set to get familiar with the core themes of this category.',
-          questions: 10,
-          duration: '8 Minutes',
-          icon: 'QZ',
-        },
-      ],
-    }
-  ))
+  const [selectedCategory, setSelectedCategory] = useState({
+    title: `${formatCategoryFromSlug(categorySlug || 'general')} Quizzes`,
+    summary: 'Explore curated quizzes in this category and challenge yourself with timed sets.',
+    total: 0,
+    quizzes: [],
+  })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   
@@ -132,6 +40,8 @@ function QuizCategoryPage() {
   const [sortBy, setSortBy] = useState('newest')
   const [allTopics, setAllTopics] = useState([])
   const [filteredQuizzes, setFilteredQuizzes] = useState([])
+
+  const isNoData = useMemo(() => !loading && selectedCategory.quizzes.length === 0, [loading, selectedCategory.quizzes.length])
 
   // Handle difficulty filter toggle
   const toggleDifficultyFilter = (difficulty) => {
@@ -222,27 +132,15 @@ function QuizCategoryPage() {
           return slug === categorySlug
         })
 
-        const fallbackCategory = fallbackCategoryData[categorySlug] || {
-          title: `${formatCategoryFromSlug(categorySlug || 'general')} Quizzes`,
-          summary: 'Explore curated quizzes in this category and challenge yourself with timed sets.',
-          total: 8,
-          quizzes: [
-            {
-              id: 1,
-              title: 'Category Essentials',
-              difficulty: 'Easy',
-              participants: '740 Participants',
-              description: 'A quick warm-up set to get familiar with the core themes of this category.',
-              questions: 10,
-              duration: '8 Minutes',
-              icon: 'QZ',
-            },
-          ],
-        }
-
         if (!matchedCategory) {
           if (!cancelled) {
-            setSelectedCategory(fallbackCategory)
+            setSelectedCategory({
+              title: `${formatCategoryFromSlug(categorySlug || 'general')} Quizzes`,
+              summary: 'Explore curated quizzes in this category and challenge yourself with timed sets.',
+              total: 0,
+              quizzes: [],
+            })
+            setAllTopics([])
           }
           return
         }
@@ -258,9 +156,12 @@ function QuizCategoryPage() {
           id: quiz._id || index + 1,
           title: quiz.quiz_title || 'Not available yet',
           difficulty: quiz.difficulty_level || 'Easy',
-          participants: quiz.participants || Math.floor(Math.random() * 5000) + 100 + ' Participants',
+          // Use exact value from backend when available. Do not synthesize random numbers.
+          participants: quiz.participants
+            ? (typeof quiz.participants === 'number' ? `${quiz.participants} Participants` : String(quiz.participants))
+            : '0 Participants',
           description: quiz.description || 'Not available yet',
-          questions: quiz.total_questions ?? quiz.questions?.length ?? 5,
+          questions: quiz.total_questions ?? quiz.questions?.length ?? 0,
           duration: `${quiz.time_limit || 0} Minutes`,
           icon: quiz.icon || 'QZ',
         }))
@@ -275,35 +176,19 @@ function QuizCategoryPage() {
             title: `${matchedCategory.category_name} Quizzes`,
             summary: matchedCategory.description || 'Explore curated quizzes in this category and challenge yourself with timed sets.',
             total: matchedCategory.quiz_count ?? quizzes.length,
-            quizzes: quizzes.length > 0 ? quizzes : fallbackCategory.quizzes,
+            quizzes,
           })
         }
       } catch (fetchError) {
         if (!cancelled) {
           setError(fetchError.message)
-          setSelectedCategory(fallbackCategoryData[categorySlug] || {
+          setSelectedCategory({
             title: `${formatCategoryFromSlug(categorySlug || 'general')} Quizzes`,
             summary: 'Explore curated quizzes in this category and challenge yourself with timed sets.',
-            total: 8,
-            quizzes: [
-              {
-                id: 1,
-                title: 'Category Essentials',
-                difficulty: 'Easy',
-                participants: '740 Participants',
-                description: 'A quick warm-up set to get familiar with the core themes of this category.',
-                questions: 10,
-                duration: '8 Minutes',
-                icon: 'QZ',
-              },
-            ],
+            total: 0,
+            quizzes: [],
           })
-          // Extract topics from fallback data
-          const fallback = fallbackCategoryData[categorySlug]
-          if (fallback?.quizzes) {
-            const topicsSet = new Set(fallback.quizzes.map(q => extractTopicFromQuizTitle(q.title)))
-            setAllTopics(Array.from(topicsSet).sort())
-          }
+          setAllTopics([])
         }
       } finally {
         if (!cancelled) {
@@ -443,8 +328,8 @@ function QuizCategoryPage() {
             </div>
 
             <div className="col-12 col-lg-9">
-              <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-                <p className="small text-secondary mb-0">Showing {filteredQuizzes.length} of {selectedCategory.total} quizzes</p>
+                  <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <p className="small text-secondary mb-0">Showing {filteredQuizzes.length} of {selectedCategory.total} quizzes</p>
                 <div className="d-flex align-items-center gap-2">
                   <label htmlFor="sortBy" className="small text-secondary mb-0">Sort by:</label>
                   <select 
@@ -488,7 +373,7 @@ function QuizCategoryPage() {
                             <p className="small text-secondary mb-0">{quiz.questions} Questions <span className="mx-2">•</span> {quiz.duration}</p>
                           </div>
                         </div>
-                          <NavLink to="/quiz/session" state={{ quizId: quiz.id }} onClick={handleStartQuiz} className="btn btn-primary px-4 quiz-start-btn">
+                          <NavLink to={`/quiz/session?quizId=${quiz.id}`} state={{ quizId: quiz.id }} onClick={handleStartQuiz} className="btn btn-primary px-4 quiz-start-btn">
                           Start Quiz
                         </NavLink>
                       </div>
@@ -497,7 +382,7 @@ function QuizCategoryPage() {
                 </div>
               ) : (
                 <div className="text-center py-5">
-                  <p className="text-secondary mb-0">No quizzes match your filters. Try adjusting them.</p>
+                  <p className="text-secondary mb-0">No Data</p>
                 </div>
               )}
 

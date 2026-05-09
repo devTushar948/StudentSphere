@@ -16,6 +16,7 @@ import AdminEditUserPage from "./pages/AdminEditUserPage";
 import AdminQuizzesPage from "./pages/AdminQuizzesPage";
 import AdminAddQuizPage from "./pages/AdminAddQuizPage";
 import AdminEditQuizPage from "./pages/AdminEditQuizPage";
+import AdminCategoryTopicsPage from "./pages/AdminCategoryTopicsPage";
 import AdminIdeasPage from "./pages/AdminIdeasPage";
 import AdminEditIdeaPage from "./pages/AdminEditIdeaPage";
 import AdminProfilePage from "./pages/AdminProfilePage";
@@ -26,8 +27,10 @@ import EditProfilePage from "./pages/EditProfilePage";
 import QuizArenaPage from "./pages/QuizArenaPage";
 import QuizScreenPage from "./pages/QuizScreenPage";
 import QuizCategoryPage from "./pages/QuizCategoryPage";
+import QuizCategoriesPage from "./pages/QuizCategoriesPage";
 import LoginPage from "./pages/LoginPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import OtpVerificationPage from "./pages/OtpVerificationPage";
 import CheckEmailPage from "./pages/CheckEmailPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import AdminResetPasswordPage from "./pages/AdminResetPasswordPage";
@@ -160,6 +163,14 @@ function App() {
           }
         />
         <Route
+          path="/admin/quizzes/category/:categoryId"
+          element={
+            <RoleProtectedRoute allowedRoles={["admin"]}>
+              <AdminCategoryTopicsPage />
+            </RoleProtectedRoute>
+          }
+        />
+        <Route
           path="/admin/quizzes/:quizId/edit"
           element={
             <RoleProtectedRoute allowedRoles={["admin"]}>
@@ -212,6 +223,7 @@ function App() {
         />
         <Route path="/edit-profile" element={<EditProfilePage />} />
         <Route path="/quiz" element={<QuizArenaPage />} />
+        <Route path="/quiz/categories" element={<QuizCategoriesPage />} />
         <Route
           path="/quiz/category/:categorySlug"
           element={<QuizCategoryPage />}
@@ -260,6 +272,7 @@ function App() {
         />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/verify-otp" element={<OtpVerificationPage />} />
         <Route
           path="/forgot-password/check-email"
           element={<CheckEmailPage />}

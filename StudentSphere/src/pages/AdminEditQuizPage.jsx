@@ -1,37 +1,9 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { NavLink, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { markUserLoggedOut } from '../utils/auth'
+import { getQuizById, updateQuiz, getQuestionsByQuiz, createQuestion, updateQuestion, deleteQuestion } from '../utils/quizApi'
 
-const quizMap = {
-  'python-fundamentals': {
-    title: 'Data Structures 101',
-    description: 'Comprehensive final assessment covering Arrays, Linked Lists, Stacks, Queues, and introductory Trees.',
-    category: 'Programming',
-    questions: 12,
-    participants: '1,204',
-  },
-  'advanced-calculus-iii': {
-    title: 'Advanced Calculus III',
-    description: 'Evaluation quiz focused on multivariable differentiation and integration techniques.',
-    category: 'Mathematics',
-    questions: 10,
-    participants: '450',
-  },
-  'organic-chemistry-midterm': {
-    title: 'Organic Chemistry Midterm',
-    description: 'Covers nomenclature, reactions, stereochemistry, and mechanism analysis.',
-    category: 'Science',
-    questions: 15,
-    participants: '890',
-  },
-  'ancient-civilizations': {
-    title: 'Ancient Civilizations',
-    description: 'History assessment on ancient empires, governance structures, and cultural impact.',
-    category: 'History',
-    questions: 8,
-    participants: '2,140',
-  },
-}
+// Admin edit page now uses live quiz data from backend. Removed static sample quizMap.
 
 function formatNameFromSlug(slug) {
   return (slug || '')
@@ -45,51 +17,129 @@ function AdminEditQuizPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const { quizId } = useParams()
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
 
-  const quiz = useMemo(() => {
-    const stateQuiz = location.state?.quiz
-    if (stateQuiz) {
-      return {
-        title: stateQuiz.title,
-        description: 'Comprehensive final assessment covering Arrays, Linked Lists, Stacks, Queues, and introductory Trees.',
-        category: stateQuiz.category,
-        questions: Math.max(4, Number(stateQuiz.questions) || 12),
-        participants: stateQuiz.participants,
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [timeLimit, setTimeLimit] = useState(45)
+  const [attempts, setAttempts] = useState(2)
+  const [passingScore, setPassingScore] = useState(75)
+  const [visibility, setVisibility] = useState('Public')
+  const [randomize, setRandomize] = useState(true)
+  const [showAnswers, setShowAnswers] = useState(false)
+
+  const [questions, setQuestions] = useState([])
+  const [deletedQuestionIds, setDeletedQuestionIds] = useState([])
+  const [expandedQuestionId, setExpandedQuestionId] = useState(null)
+
+  useEffect(() => {
+    let mounted = true
+    const load = async () => {
+      setLoading(true)
+      try {
+        const quizResp = await getQuizById(quizId)
+        const quiz = quizResp?.quiz || location.state?.quiz || {}
+
+        if (!mounted) return
+        setTitle(quiz.quiz_title || quiz.title || formatNameFromSlug(quizId) || 'Quiz Title')
+        setDescription(quiz.description || '')
+        setTimeLimit(quiz.time_limit ?? 45)
+        setAttempts(quiz.total_attempts ?? quiz.attempts ?? 2)
+        setPassingScore(quiz.passing_score ?? 75)
+        setVisibility(quiz.visibility || (quiz.status_or_badge === 'Active' ? 'Public' : 'Private') || 'Public')
+        setRandomize(!!quiz.randomize)
+        setShowAnswers(!!quiz.showAnswers)
+
+        const qResp = await getQuestionsByQuiz(quizId)
+        if (!mounted) return
+        setQuestions(qResp?.questions || [])
+        // expand first question if present
+        if ((qResp?.questions || []).length > 0) setExpandedQuestionId(qResp.questions[0]._id)
+      } catch (err) {
+        console.error('Failed to load quiz', err)
+      } finally {
+        if (mounted) setLoading(false)
       }
     }
 
-    return (
-      quizMap[quizId] || {
-        title: formatNameFromSlug(quizId) || 'Quiz Title',
-        description: 'Quiz description and scoring details.',
-        category: 'Programming',
-        questions: 12,
-        participants: '0',
-      }
-    )
-  }, [location.state, quizId])
+    load()
+    return () => {
+      mounted = false
+    }
+  }, [quizId, location.state])
 
   const handleLogout = () => {
     markUserLoggedOut()
     navigate('/home', { replace: true })
   }
 
-  const handleUpdateQuiz = () => {
-    window.alert('Quiz updated successfully.')
-    navigate('/admin/quizzes')
+  const handleUpdateQuiz = async () => {
+    setSaving(true)
+    try {
+      await updateQuiz(quizId, {
+        quiz_title: title,
+        description,
+        time_limit: Number(timeLimit),
+        total_attempts: Number(attempts),
+        passing_score: Number(passingScore),
+        visibility,
+        randomize,
+        showAnswers,
+      })
+      // process question changes: create new, update existing, delete removed
+      try {
+        // deletions
+        await Promise.all((deletedQuestionIds || []).map(id => deleteQuestion(id)))
+
+        // creations
+        const newQuestions = questions.filter(q => q.isNew)
+        for (const q of newQuestions) {
+          const payload = {
+            quiz_id: quizId,
+            question_text: q.question_text,
+            options: q.options,
+            correct_answer: q.correct_answer,
+            difficulty: q.difficulty || 'Easy',
+          }
+          await createQuestion(payload)
+        }
+
+        // updates
+        const updatedQuestions = questions.filter(q => !q.isNew)
+        await Promise.all(updatedQuestions.map(q => updateQuestion(q._id, {
+          quiz_id: quizId,
+          question_text: q.question_text,
+          options: q.options,
+          correct_answer: q.correct_answer,
+          difficulty: q.difficulty || 'Easy',
+        })))
+      } catch (qerr) {
+        console.error('Failed to sync questions', qerr)
+        // continue - we still navigate but warn user
+        alert('Quiz updated but failed to synchronize some questions')
+      }
+
+      navigate('/admin/quizzes')
+    } catch (err) {
+      console.error('Update quiz failed', err)
+      window.alert('Failed to update quiz')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
     <div className="admin-dashboard-page">
       <aside className="admin-sidebar">
         <div>
-          <div className="admin-brand-wrap">
+          <NavLink to="/home" className="admin-brand-wrap text-decoration-none">
             <div className="student-brand-icon">✦</div>
             <div>
               <p className="admin-brand-title mb-0">Student Sphere</p>
               <p className="admin-brand-subtitle mb-0">Admin Console</p>
             </div>
-          </div>
+          </NavLink>
 
           <nav className="admin-nav mt-3">
             <NavLink to="/admin/dashboard" className="btn admin-nav-item">▣ Dashboard</NavLink>
@@ -101,7 +151,6 @@ function AdminEditQuizPage() {
         </div>
 
         <div>
-          <button type="button" className="btn admin-nav-item w-100 mb-3">◔ Support</button>
           <button type="button" className="btn admin-nav-item w-100 text-danger" onClick={handleLogout}>↪ Logout</button>
         </div>
       </aside>
@@ -116,7 +165,7 @@ function AdminEditQuizPage() {
           </div>
         </header>
 
-        <main className="admin-content p-4">
+        <main className="admin-content admin-edit-quiz-content p-4">
           <div className="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-4">
             <div>
               <h1 className="fw-bold mb-1">Quiz Details</h1>
@@ -136,114 +185,95 @@ function AdminEditQuizPage() {
 
                   <div className="mb-3">
                     <label className="form-label admin-edit-label">Quiz Title</label>
-                    <input className="form-control admin-edit-input" defaultValue={quiz.title} />
+                    <input className="form-control admin-edit-input" value={title} onChange={(e) => setTitle(e.target.value)} />
                   </div>
 
                   <div className="mb-3">
                     <label className="form-label admin-edit-label">Description</label>
-                    <textarea className="form-control admin-edit-input admin-edit-quiz-description" defaultValue={quiz.description} />
+                    <textarea className="form-control admin-edit-input admin-edit-quiz-description" value={description} onChange={(e) => setDescription(e.target.value)} />
                   </div>
 
                   <div className="row g-3">
                     <div className="col-12 col-md-6">
                       <label className="form-label admin-edit-label">Time Limit (minutes)</label>
-                      <input className="form-control admin-edit-input" defaultValue="45" />
+                      <input className="form-control admin-edit-input" value={timeLimit} onChange={(e) => setTimeLimit(e.target.value)} />
                     </div>
                     <div className="col-12 col-md-6">
                       <label className="form-label admin-edit-label">Total Attempts</label>
-                      <input className="form-control admin-edit-input" defaultValue="2" />
+                      <input className="form-control admin-edit-input" value={attempts} onChange={(e) => setAttempts(e.target.value)} />
                     </div>
                   </div>
                 </div>
               </div>
 
               <div className="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-                <h2 className="h5 fw-bold mb-0">Quiz Questions ({quiz.questions})</h2>
-                <button type="button" className="btn btn-link text-decoration-none fw-semibold p-0">+ Add Question</button>
+                <h2 className="h5 fw-bold mb-0">Quiz Questions ({questions.length})</h2>
+                <button type="button" className="btn btn-link text-decoration-none fw-semibold p-0" onClick={() => {
+                  // insert a new draft question at top
+                  const draft = { _id: `new-${Date.now()}`, question_text: '', options: ['', '', '', ''], correct_answer: '', difficulty: 'Easy', isNew: true }
+                  setQuestions((prev) => [draft, ...prev])
+                  setExpandedQuestionId(draft._id)
+                }}>+ Add Question</button>
               </div>
 
-              <div className="card border-0 shadow-sm admin-edit-card mb-3 admin-question-expanded">
-                <div className="card-body p-3 p-md-4">
-                  <div className="d-flex justify-content-between align-items-center mb-3">
-                    <span className="admin-question-pill">Question 1</span>
-                    <button type="button" className="btn btn-link p-0 text-secondary text-decoration-none" aria-label="Delete question">🗑</button>
-                  </div>
+              {questions.map((q, idx) => (
+                q._id === expandedQuestionId ? (
+                  <div key={q._id} className="card border-0 shadow-sm admin-edit-card mb-3 admin-question-expanded">
+                    <div className="card-body p-3 p-md-4">
+                      <div className="d-flex justify-content-between align-items-center mb-3">
+                        <span className="admin-question-pill">Question {idx + 1}</span>
+                        <div>
+                          <button type="button" className="btn btn-link p-0 text-secondary text-decoration-none me-2" onClick={() => {
+                            if (q.isNew) {
+                              // remove draft
+                              setQuestions((prev) => prev.filter((x) => x._id !== q._id))
+                              setExpandedQuestionId(null)
+                              return
+                            }
+                            // mark for deletion and remove locally — will be deleted on Update Quiz
+                            if (!confirm('Delete this question?')) return
+                            setDeletedQuestionIds(prev => [...prev, q._id])
+                            setQuestions(prev => prev.filter(x => x._id !== q._id))
+                            setExpandedQuestionId(null)
+                          }}>🗑</button>
+                          <button type="button" className="btn btn-link p-0 text-secondary" onClick={() => setExpandedQuestionId(null)}>Collapse</button>
+                        </div>
+                      </div>
 
-                  <h3 className="h5 fw-semibold mb-3">What is the time complexity of searching for an element in a balanced Binary Search Tree (BST)?</h3>
+                      <div className="mb-3">
+                        <textarea className="form-control admin-edit-input" value={q.question_text} onChange={(e) => setQuestions(prev => prev.map(x => x._id === q._id ? { ...x, question_text: e.target.value } : x))} />
+                      </div>
 
-                  <div className="d-grid gap-2">
-                    <label className="admin-answer-row selected"><input type="radio" name="q1" defaultChecked /> O(log n)</label>
-                    <label className="admin-answer-row"><input type="radio" name="q1" /> O(n)</label>
-                    <label className="admin-answer-row"><input type="radio" name="q1" /> O(1)</label>
-                  </div>
-                </div>
-              </div>
+                      <div className="d-grid gap-2">
+                        {q.options.map((opt, i) => (
+                          <label key={i} className={`admin-answer-row ${q.correct_answer === opt ? 'selected' : ''}`}>
+                            <input type="radio" name={`q-${q._id}`} checked={q.correct_answer === opt} onChange={() => setQuestions(prev => prev.map(x => x._id === q._id ? { ...x, correct_answer: opt } : x))} />
+                            <input className="form-control ms-2" value={opt} onChange={(e) => setQuestions(prev => prev.map(x => x._id === q._id ? { ...x, options: x.options.map((o, idx2) => idx2 === i ? e.target.value : o) } : x))} />
+                          </label>
+                        ))}
+                      </div>
 
-              <div className="card border-0 shadow-sm admin-edit-card mb-2">
-                <div className="card-body py-3 d-flex justify-content-between align-items-center">
-                  <div className="d-flex align-items-center gap-2">
-                    <span className="admin-question-pill muted">Question 2</span>
-                    <span className="text-secondary">Which data structure uses the LIFO principle?</span>
+                      <div className="d-flex justify-content-end gap-2 mt-3">
+                        <button type="button" className="btn btn-light border px-3" onClick={() => setExpandedQuestionId(null)}>Cancel</button>
+                      </div>
+                    </div>
                   </div>
-                  <span className="text-secondary">⌄</span>
-                </div>
-              </div>
-
-              <div className="card border-0 shadow-sm admin-edit-card">
-                <div className="card-body py-3 d-flex justify-content-between align-items-center">
-                  <div className="d-flex align-items-center gap-2">
-                    <span className="admin-question-pill muted">Question 3</span>
-                    <span className="text-secondary">A linked list where the last node points back to the first is calle...</span>
+                ) : (
+                  <div key={q._id} className="card border-0 shadow-sm admin-edit-card mb-2">
+                    <div className="card-body py-3 d-flex justify-content-between align-items-center">
+                      <div className="d-flex align-items-center gap-2">
+                        <span className="admin-question-pill muted">Question {idx + 1}</span>
+                        <span className="text-secondary">{(q.question_text || '').slice(0, 60)}{(q.question_text || '').length > 60 ? '...' : ''}</span>
+                      </div>
+                      <button type="button" className="btn btn-link p-0 text-secondary text-decoration-none" onClick={() => setExpandedQuestionId(q._id)}>Edit</button>
+                    </div>
                   </div>
-                  <span className="text-secondary">⌄</span>
-                </div>
-              </div>
+                )
+              ))}
+ 
             </div>
 
-            <div className="col-12 col-xl-4">
-              <div className="card border-0 shadow-sm admin-edit-card mb-3">
-                <div className="card-body p-3 p-md-4">
-                  <h2 className="h5 fw-bold mb-3">Quiz Settings</h2>
-
-                  <div className="d-flex justify-content-between align-items-center mb-2">
-                    <span className="admin-edit-label mb-0">Passing Score</span>
-                    <span className="fw-semibold text-primary">75%</span>
-                  </div>
-                  <input type="range" className="form-range admin-range" defaultValue="75" />
-
-                  <p className="admin-edit-label mb-2 mt-3">Visibility</p>
-                  <button type="button" className="btn w-100 admin-visibility-btn active mb-2">◉ Public</button>
-                  <button type="button" className="btn w-100 admin-visibility-btn">○ Private</button>
-
-                  <div className="d-flex justify-content-between align-items-center mt-4 mb-2">
-                    <div>
-                      <p className="mb-0 fw-semibold">Randomize Questions</p>
-                      <p className="mb-0 small text-secondary">Show questions in different order</p>
-                    </div>
-                    <div className="form-check form-switch mb-0">
-                      <input className="form-check-input" type="checkbox" defaultChecked />
-                    </div>
-                  </div>
-
-                  <div className="d-flex justify-content-between align-items-center">
-                    <div>
-                      <p className="mb-0 fw-semibold">Show Correct Answers</p>
-                      <p className="mb-0 small text-secondary">Reveal answers after submission</p>
-                    </div>
-                    <div className="form-check form-switch mb-0">
-                      <input className="form-check-input" type="checkbox" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="card border-0 admin-danger-card">
-                <div className="card-body p-3 p-md-4">
-                  <p className="text-uppercase fw-bold mb-2 admin-danger-title">Danger Zone</p>
-                  <p className="mb-0 small">Deleting this quiz will permanently remove all student progress and historical data.</p>
-                </div>
-              </div>
-            </div>
+ 
           </div>
         </main>
       </section>

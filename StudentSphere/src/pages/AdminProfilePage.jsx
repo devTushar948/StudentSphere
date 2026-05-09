@@ -7,6 +7,8 @@ function AdminProfilePage() {
   const [admin, setAdmin] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [userStatus, setUserStatus] = useState('Active')
+  const [statusLoading, setStatusLoading] = useState(false)
 
   useEffect(() => {
     const fetchAdminProfile = async () => {
@@ -39,7 +41,9 @@ function AdminProfilePage() {
           location: profile.location || '',
           website: profile.social_links?.website || '',
           about: profile.bio || '',
+          profile_pic: profile.profile_pic || null,
         })
+        setUserStatus(profile.status || 'Active')
       } catch (err) {
         setError(err.message)
       } finally {
@@ -49,6 +53,29 @@ function AdminProfilePage() {
 
     fetchAdminProfile()
   }, [navigate])
+
+  const handleToggleStatus = async () => {
+    try {
+      setStatusLoading(true)
+      const token = getToken()
+      const response = await fetch('/api/admins/toggle-status', {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      })
+
+      const data = await response.json()
+      if (response.ok) {
+        setUserStatus(data.status)
+      }
+    } catch (err) {
+      console.error('Failed to toggle status:', err)
+    } finally {
+      setStatusLoading(false)
+    }
+  }
 
   const handleLogout = () => {
     markUserLoggedOut()
@@ -68,13 +95,13 @@ function AdminProfilePage() {
       <div className="admin-dashboard-page">
         <aside className="admin-sidebar">
           <div>
-            <div className="admin-brand-wrap">
+            <NavLink to="/home" className="admin-brand-wrap text-decoration-none">
               <div className="student-brand-icon">✦</div>
               <div>
                 <p className="admin-brand-title mb-0">Student Sphere</p>
                 <p className="admin-brand-subtitle mb-0">Admin Console</p>
               </div>
-            </div>
+            </NavLink>
             <nav className="admin-nav mt-3">
               <NavLink to="/admin/dashboard" className="btn admin-nav-item">▣ Dashboard</NavLink>
               <NavLink to="/admin/users" className="btn admin-nav-item">◌ Users</NavLink>
@@ -84,7 +111,6 @@ function AdminProfilePage() {
             </nav>
           </div>
           <div>
-            <button type="button" className="btn admin-nav-item w-100 mb-3">◔ Support</button>
             <button type="button" className="btn admin-nav-item w-100 text-danger" onClick={handleLogout}>↪ Logout</button>
           </div>
         </aside>
@@ -98,10 +124,8 @@ function AdminProfilePage() {
             </div>
           </header>
           <main className="admin-content p-4">
-            <div className="text-center">
-              <div className="spinner-border" role="status">
-                <span className="visually-hidden">Loading...</span>
-              </div>
+            <div className="spinner-border" role="status">
+              <span className="visually-hidden">Loading...</span>
             </div>
           </main>
         </section>
@@ -113,13 +137,13 @@ function AdminProfilePage() {
     <div className="admin-dashboard-page">
       <aside className="admin-sidebar">
         <div>
-          <div className="admin-brand-wrap">
+          <NavLink to="/home" className="admin-brand-wrap text-decoration-none">
             <div className="student-brand-icon">✦</div>
             <div>
               <p className="admin-brand-title mb-0">Student Sphere</p>
               <p className="admin-brand-subtitle mb-0">Admin Console</p>
             </div>
-          </div>
+          </NavLink>
 
           <nav className="admin-nav mt-3">
             <NavLink to="/admin/dashboard" className="btn admin-nav-item">▣ Dashboard</NavLink>
@@ -131,7 +155,6 @@ function AdminProfilePage() {
         </div>
 
         <div>
-          <button type="button" className="btn admin-nav-item w-100 mb-3">◔ Support</button>
           <button type="button" className="btn admin-nav-item w-100 text-danger" onClick={handleLogout}>↪ Logout</button>
         </div>
       </aside>
@@ -157,12 +180,20 @@ function AdminProfilePage() {
           )}
 
           {admin && (
-            <div className="card border-0 shadow-sm admin-edit-card admin-profile-view-card">
+            <div className="card border-0 shadow-sm admin-edit-card admin-profile-view-card" style={{ position: 'relative' }}>
               <div className="card-body p-3 p-md-4">
                 <div className="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
                   <div className="d-flex align-items-center gap-3">
-                    <div className="admin-profile-avatar-frame">
-                      <div className="admin-profile-avatar-icon">👤</div>
+                    <div className="admin-profile-avatar-frame" style={{ overflow: "hidden" }}>
+                      {admin.profile_pic ? (
+                        <img 
+                          src={`/uploads/profilePics/${admin.profile_pic}`} 
+                          alt={admin.name} 
+                          style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} 
+                        />
+                      ) : (
+                        <div className="admin-profile-avatar-icon">👤</div>
+                      )}
                     </div>
                     <div>
                       <h2 className="h4 fw-bold mb-1">{displayValue(admin.name)}</h2>
@@ -206,6 +237,19 @@ function AdminProfilePage() {
                     </div>
                   </div>
                 </div>
+
+                <div className="d-flex justify-content-end mt-3">
+                  <button
+                    type="button"
+                    className={`btn status-toggle-btn ${userStatus === 'Active' ? 'status-active' : 'status-inactive'}`}
+                    onClick={handleToggleStatus}
+                    disabled={statusLoading}
+                    id="admin-status-toggle"
+                  >
+                    <span className="status-toggle-dot"></span>
+                    {statusLoading ? 'Updating...' : userStatus}
+                  </button>
+                </div>
               </div>
             </div>
           )}
@@ -216,3 +260,4 @@ function AdminProfilePage() {
 }
 
 export default AdminProfilePage
+

@@ -9,6 +9,7 @@ import {
   getStudentById,
   deleteStudent,
 } from "../controllers/StudentController.js";
+import { toggleUserStatus } from "../controllers/AdminController.js";
 import { uploadProfilePic } from "../config/multer.js";
 
 const router = Router();
@@ -20,6 +21,7 @@ router.post("/login", loginStudent);
 // Protected routes
 router.get("/profile", authMiddleware, getStudentProfile);
 router.put("/profile", authMiddleware, uploadProfilePic.single("profile_pic"), updateStudentProfile);
+router.patch("/toggle-status", authMiddleware, toggleUserStatus);
 
 // Admin routes
 router.get("/", getAllStudents);

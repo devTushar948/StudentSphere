@@ -64,3 +64,15 @@ export const uploadProductImage = createImageUpload({
   prefix: "product",
   maxFileSizeMB: 3,
 });
+
+export const uploadIdeaContent = createImageUpload({
+  folder: "ideaContent",
+  prefix: "ideaContent",
+  maxFileSizeMB: 5,
+});
+
+export const uploadIdeaHero = createImageUpload({
+  folder: "ideaHero",
+  prefix: "ideaHero",
+  maxFileSizeMB: 5,
+});

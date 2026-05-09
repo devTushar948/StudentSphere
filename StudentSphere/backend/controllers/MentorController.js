@@ -216,6 +216,7 @@ export const updateMentorProfile = async (req, res, next) => {
     if (education_field_of_study !== undefined) updateData.education_field_of_study = education_field_of_study.trim();
     if (education_status !== undefined) updateData.education_status = education_status.trim();
     if (bio !== undefined) updateData.bio = bio.trim();
+    if (req.body.status !== undefined) updateData.status = req.body.status;
     if (specialties !== undefined) updateData.specialties = parseArray(specialties);
     if (mentorship_areas !== undefined) updateData.mentorship_areas = parseArray(mentorship_areas);
     const parsedPricing = parsePricing(session_pricing);

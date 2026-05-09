@@ -1,93 +1,103 @@
+import { useEffect, useMemo, useState } from 'react'
 import Header from '../components/layout/Header'
 import Footer from '../components/layout/Footer'
 import { NavLink } from 'react-router-dom'
+import { getIdeasAll, getIdeaCategories } from '../utils/ideaApi'
 
-const filters = [
-  'All Ideas',
-  'Artificial Intelligence',
-  'Sustainability',
-  'FinTech',
-  'HealthTech',
-  'Biotechnology',
-  'Social Impact',
-]
+const DEFAULT_LIMIT = 12
 
-const ideas = [
-  {
-    slug: 'ai-personalized-learning-assistant',
-    tag: 'AI & ML',
-    title: 'AI-Powered Campus Navigation',
-    description:
-      'A mobile app using AR and deep learning to help new students navigate complex campus buildings while providing real-time room updates.',
-    author: 'Sarah Jenkins',
-    role: 'Computer Science Senior',
-    likes: 124,
-    comments: 18,
-    tone: 'ih-tag-blue',
-  },
-  {
-    slug: 'zero-waste-cafeteria-system',
-    tag: 'Sustainability',
-    title: 'Zero-Waste Cafeteria System',
-    description:
-      'A closed-loop composting initiative that transforms university food waste into organic fertilizer for campus landscaping, managed by students.',
-    author: 'Marcus Thorne',
-    role: 'Environmental Science',
-    likes: 89,
-    comments: 32,
-    tone: 'ih-tag-green',
-  },
-  {
-    slug: 'peer-to-peer-book-exchange',
-    tag: 'FinTech',
-    title: 'Peer-to-Peer Book Exchange',
-    description:
-      'A blockchain-based platform for students to securely buy, sell, or trade textbooks without heavy markup fees from traditional campus stores.',
-    author: 'Elena Rodriguez',
-    role: 'Finance Major',
-    likes: 210,
-    comments: 56,
-    tone: 'ih-tag-yellow',
-  },
-  {
-    slug: 'student-wellness-wearable',
-    tag: 'HealthTech',
-    title: 'Student Wellness Wearable',
-    description:
-      'A low-cost wristband and integrated software designed to monitor exam-related stress and alert university health services if high-risk markers appear.',
-    author: 'Liam Patel',
-    role: 'Bioengineering Sophomore',
-    likes: 45,
-    comments: 9,
-    tone: 'ih-tag-red',
-  },
-  {
-    slug: 'language-exchange-buddy',
-    tag: 'Social Impact',
-    title: 'Language Exchange Buddy',
-    description:
-      'An algorithm-matching platform that pairs international students with local students for mutual language learning and cultural integration.',
-    author: 'Yuki Tanaka',
-    role: 'Linguistics Department',
-    likes: 312,
-    comments: 44,
-    tone: 'ih-tag-violet',
-  },
-  {
-    slug: 'decentralized-tutoring-network',
-    tag: 'Education',
-    title: 'Decentralized Tutoring Network',
-    description:
-      'A marketplace where students can monetize their expertise in specific subjects, utilizing a meritocratic rating system based on verified sessions.',
-    author: 'David Kim',
-    role: 'Business Administration',
-    likes: 178,
-    comments: 21,
-    tone: 'ih-tag-purple',
-  },
-]
+function formatRelativeTime(value) {
+  if (!value) return 'Recently'
+
+  const createdAt = new Date(value)
+  if (Number.isNaN(createdAt.getTime())) return 'Recently'
+
+  const diffMs = Date.now() - createdAt.getTime()
+  const diffHours = Math.max(1, Math.round(diffMs / (1000 * 60 * 60)))
+
+  if (diffHours < 24) return `${diffHours} hour${diffHours === 1 ? '' : 's'} ago`
+
+  const diffDays = Math.max(1, Math.round(diffHours / 24))
+  return `${diffDays} day${diffDays === 1 ? '' : 's'} ago`
+}
+
+function pickTone(categoryName = '') {
+  const normalized = categoryName.toLowerCase()
+  if (normalized.includes('sustain')) return 'ih-tag-green'
+  if (normalized.includes('fin')) return 'ih-tag-yellow'
+  if (normalized.includes('health')) return 'ih-tag-red'
+  if (normalized.includes('social')) return 'ih-tag-violet'
+  if (normalized.includes('education')) return 'ih-tag-purple'
+  if (normalized.includes('artificial') || normalized.includes('ai')) return 'ih-tag-blue'
+  return 'ih-tag-blue'
+}
+
+function getAuthorRole(author = {}) {
+  return author.designation || author.professional_title || author.field_of_study || author.college || 'Student Contributor'
+}
 
 function IdeasHubPage() {
+  const [ideas, setIdeas] = useState([])
+  const [categories, setCategories] = useState([])
+  const [selectedCategory, setSelectedCategory] = useState('all')
+  const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    let mounted = true
+
+    const loadCategories = async () => {
+      try {
+        const response = await getIdeaCategories()
+        if (!mounted) return
+        setCategories(response?.categories || [])
+      } catch {
+        if (mounted) setCategories([])
+      }
+    }
+
+    loadCategories()
+
+    return () => {
+      mounted = false
+    }
+  }, [])
+
+  useEffect(() => {
+    let mounted = true
+
+    const loadIdeas = async () => {
+      setLoading(true)
+      try {
+        const filters = {}
+        if (selectedCategory !== 'all') {
+          const matchedCategory = categories.find((category) => category.name === selectedCategory)
+          if (matchedCategory?._id) {
+            filters.category = matchedCategory._id
+          }
+        }
+
+        const response = await getIdeasAll(1, DEFAULT_LIMIT, filters)
+        if (!mounted) return
+        setIdeas(response?.ideas || [])
+      } catch {
+        if (mounted) setIdeas([])
+      } finally {
+        if (mounted) setLoading(false)
+      }
+    }
+
+    loadIdeas()
+
+    return () => {
+      mounted = false
+    }
+  }, [categories, selectedCategory])
+
+  const filters = useMemo(() => [
+    'All Ideas',
+    ...categories.map((category) => category.name),
+  ], [categories])
+
   return (
     <div className="ideas-hub-page bg-body-tertiary">
       <Header variant="main" showSearch searchPlaceholder="Search ideas..." />
@@ -111,7 +121,8 @@ function IdeasHubPage() {
               <button
                 type="button"
                 key={filter}
-                className={`btn btn-sm rounded-pill ${index === 0 ? 'btn-primary' : 'btn-light border'}`}
+                className={`btn btn-sm rounded-pill ${index === 0 || selectedCategory === filter ? 'btn-primary' : 'btn-light border'}`}
+                onClick={() => setSelectedCategory(index === 0 ? 'all' : filter)}
               >
                 {filter}
               </button>
@@ -119,41 +130,55 @@ function IdeasHubPage() {
           </div>
 
           <div className="row g-3 g-lg-4">
-            {ideas.map((item) => (
-              <div className="col-12 col-lg-4" key={item.title}>
-                <article className="card border-0 shadow-sm rounded-4 ih-card h-100">
-                  <div className="card-body p-3 p-lg-4 d-flex flex-column">
-                    <div className="d-flex justify-content-between align-items-center mb-2">
-                      <span className={`ih-tag ${item.tone}`}>{item.tag}</span>
-                      <button type="button" className="btn btn-sm p-0 text-secondary" aria-label="Save idea">
-                        ⌑
-                      </button>
-                    </div>
+            {loading ? (
+              <div className="col-12 text-secondary text-center py-5">Loading ideas...</div>
+            ) : ideas.length === 0 ? (
+              <div className="col-12 text-secondary text-center py-5">No ideas available.</div>
+            ) : ideas.map((item) => {
+              const categoryName = item.category?.name || item.category?.category_name || 'Idea'
+              const authorName = item.author_id?.name || 'Student Contributor'
+              const authorRole = getAuthorRole(item.author_id || {})
+              const timeLabel = formatRelativeTime(item.createdAt)
+              const description = item.description || 'No description available yet.'
 
-                    <h2 className="h4 fw-bold mb-2 ih-title">{item.title}</h2>
-                    <p className="text-secondary small mb-3 ih-description">{item.description}</p>
+              return (
+                <div className="col-12 col-lg-4" key={item._id}>
+                  <article className="card border-0 shadow-sm rounded-4 ih-card h-100">
+                    <div className="card-body p-3 p-lg-4 d-flex flex-column">
+                      <div className="d-flex justify-content-between align-items-center mb-2">
+                        <span className={`ih-tag ${pickTone(categoryName)}`}>{categoryName}</span>
+                        <button type="button" className="btn btn-sm p-0 text-secondary" aria-label="Save idea">
+                          ⌑
+                        </button>
+                      </div>
 
-                    <div className="d-flex align-items-center gap-2 mb-3 mt-auto">
-                      <div className="ih-author-dot"></div>
-                      <div>
-                        <p className="mb-0 fw-semibold small">{item.author}</p>
-                        <p className="mb-0 text-secondary ih-author-role">{item.role}</p>
+                      <h2 className="h4 fw-bold mb-2 ih-title">{item.title}</h2>
+                      <p className="text-secondary small mb-3 ih-description">{description}</p>
+
+                      <div className="small text-secondary mb-3">{timeLabel}</div>
+
+                      <div className="d-flex align-items-center gap-2 mb-3 mt-auto">
+                        <div className="ih-author-dot"></div>
+                        <div>
+                          <p className="mb-0 fw-semibold small">{authorName}</p>
+                          <p className="mb-0 text-secondary ih-author-role">{authorRole}</p>
+                        </div>
+                      </div>
+
+                      <div className="d-flex justify-content-between align-items-center pt-2 border-top">
+                        <div className="small text-secondary d-flex gap-3">
+                          <span>👍 {item.likes || 0}</span>
+                          <span>💬 {item.comments_count || 0}</span>
+                        </div>
+                        <NavLink to={`/ideas-hub/${item._id}`} className="btn btn-link text-decoration-none p-0 small fw-semibold">
+                          View Details →
+                        </NavLink>
                       </div>
                     </div>
-
-                    <div className="d-flex justify-content-between align-items-center pt-2 border-top">
-                      <div className="small text-secondary d-flex gap-3">
-                        <span>👍 {item.likes}</span>
-                        <span>💬 {item.comments}</span>
-                      </div>
-                      <NavLink to={`/ideas-hub/${item.slug}`} className="btn btn-link text-decoration-none p-0 small fw-semibold">
-                        View Details →
-                      </NavLink>
-                    </div>
-                  </div>
-                </article>
-              </div>
-            ))}
+                  </article>
+                </div>
+              )
+            })}
           </div>
 
           <div className="d-flex justify-content-center mt-4 gap-1 mentor-pagination">

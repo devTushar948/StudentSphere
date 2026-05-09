@@ -140,7 +140,7 @@ function Header({
                 <NavLink
                   to={item.to}
                   className={({ isActive }) =>
-                    `nav-link px-1 px-lg-2 small fw-medium ${isActive ? "active text-primary fw-semibold" : "text-secondary"}`
+                    `nav-link px-1 px-lg-2 fs-5 fw-medium ${isActive ? "active text-primary fw-semibold" : "text-secondary"}`
                   }
                 >
                   {item.label}

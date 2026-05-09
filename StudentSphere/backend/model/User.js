@@ -20,6 +20,22 @@ const userSchema = new mongoose.Schema(
       required: true,
       minlength: 8,
     },
+    // OTP for password reset
+    passwordResetOtp: {
+      type: String,
+      default: null,
+      select: false,
+    },
+    passwordResetOtpExpires: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+    passwordResetOtpAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
     phone_no: {
       type: String,
       required: true,

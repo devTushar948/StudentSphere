@@ -187,6 +187,8 @@ function MentorProfilePage() {
   const [mentor, setMentor] = useState(null)
   const [loading, setLoading] = useState(isOwnProfile)
   const [error, setError] = useState(null)
+  const [userStatus, setUserStatus] = useState('Active')
+  const [statusLoading, setStatusLoading] = useState(false)
 
   useEffect(() => {
     if (!isOwnProfile) {
@@ -249,6 +251,7 @@ function MentorProfilePage() {
         const mentorData = data.mentor || {}
 
         setMentor(buildMentorProfileModel(mentorData, 'Not available yet'))
+        setUserStatus(mentorData.status || 'Active')
       } catch (err) {
         setError(err.message)
       } finally {
@@ -262,6 +265,29 @@ function MentorProfilePage() {
   const handleLogout = () => {
     markUserLoggedOut()
     navigate('/home', { replace: true })
+  }
+
+  const handleToggleStatus = async () => {
+    try {
+      setStatusLoading(true)
+      const token = getToken()
+      const response = await fetch('/api/mentors/toggle-status', {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      })
+
+      const data = await response.json()
+      if (response.ok) {
+        setUserStatus(data.status)
+      }
+    } catch (err) {
+      console.error('Failed to toggle status:', err)
+    } finally {
+      setStatusLoading(false)
+    }
   }
 
   if (loading) {
@@ -356,6 +382,21 @@ function MentorProfilePage() {
                   </div>
                 )}
               </div>
+
+              {isOwnProfile && (
+                <div className="d-flex justify-content-end mt-3">
+                  <button
+                    type="button"
+                    className={`btn status-toggle-btn ${userStatus === 'Active' ? 'status-active' : 'status-inactive'}`}
+                    onClick={handleToggleStatus}
+                    disabled={statusLoading}
+                    id="mentor-status-toggle"
+                  >
+                    <span className="status-toggle-dot"></span>
+                    {statusLoading ? 'Updating...' : userStatus}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 

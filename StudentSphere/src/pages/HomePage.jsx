@@ -1,6 +1,8 @@
+import { useEffect, useState } from "react";
 import Header from "../components/layout/Header";
 import Footer from "../components/layout/Footer";
 import { NavLink } from "react-router-dom";
+import { getIdeasAll } from "../utils/ideaApi";
 
 const highlights = [
   {
@@ -57,33 +59,6 @@ const quizCards = [
   },
 ];
 
-const ideas = [
-  {
-    tag: "Sustainability",
-    time: "2 hours ago",
-    title: "Solar Powered Campus",
-    text: "A proposal to install transparent solar panels on all library windows to power nighttime lighting and device charging stations...",
-    author: "Alex Rivera",
-    comments: 24,
-  },
-  {
-    tag: "EdTech",
-    time: "5 hours ago",
-    title: "AI Peer Review System",
-    text: "Implementing an automated initial screening for student essays that focuses on grammar and structure before peer review begins...",
-    author: "Sarah Chen",
-    comments: 12,
-  },
-  {
-    tag: "Wellness",
-    time: "1 day ago",
-    title: "Mindfulness Zones",
-    text: "Creating dedicated silent zones in common areas where students can meditate or practice breathing exercises without screens...",
-    author: "Liam Smith",
-    comments: 56,
-  },
-];
-
 const mentors = [
   {
     name: "Dr. Robert Vance",
@@ -106,6 +81,28 @@ const mentors = [
 ];
 
 function HomePage() {
+  const [featuredIdeas, setFeaturedIdeas] = useState([])
+
+  useEffect(() => {
+    let mounted = true
+
+    const loadIdeas = async () => {
+      try {
+        const response = await getIdeasAll(1, 3)
+        if (!mounted) return
+        setFeaturedIdeas(response?.ideas || [])
+      } catch {
+        if (mounted) setFeaturedIdeas([])
+      }
+    }
+
+    loadIdeas()
+
+    return () => {
+      mounted = false
+    }
+  }, [])
+
   return (
     <div className="student-home bg-body-tertiary">
       <Header variant="main" />
@@ -229,19 +226,19 @@ function HomePage() {
             </NavLink>
           </div>
           <div className="row g-3">
-            {ideas.map((idea) => (
-              <div className="col-12 col-lg-4" key={idea.title}>
+            {featuredIdeas.map((idea) => (
+              <div className="col-12 col-lg-4" key={idea._id}>
                 <article className="card border-0 rounded-4 shadow-sm h-100">
                   <div className="card-body">
                     <p className="small mb-2">
-                      <span className="idea-tag me-2">{idea.tag}</span>
-                      <span className="text-secondary">{idea.time}</span>
+                      <span className="idea-tag me-2">{idea.category?.name || "Idea"}</span>
+                      <span className="text-secondary">{idea.createdAt ? new Date(idea.createdAt).toLocaleDateString() : "Recently"}</span>
                     </p>
                     <h3 className="h5 fw-bold mb-2">{idea.title}</h3>
-                    <p className="small text-secondary mb-4">{idea.text}</p>
+                    <p className="small text-secondary mb-4">{idea.description}</p>
                     <div className="d-flex justify-content-between small text-secondary">
-                      <span>{idea.author}</span>
-                      <span>{idea.comments} Feedback</span>
+                      <span>{idea.author_id?.name || "Student Contributor"}</span>
+                      <span>{idea.comments_count || 0} Feedback</span>
                     </div>
                   </div>
                 </article>
