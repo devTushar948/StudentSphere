@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useNavigate, useParams } from 'react-router-dom'
-import { markUserLoggedOut, getToken, getUserRole } from '../utils/auth'
+import { markUserLoggedOut, getToken, getUserRole, getUserId, isAuthenticated } from '../utils/auth'
 import Header from '../components/layout/Header'
 import Footer from '../components/layout/Footer'
+import { getFollowStatus, sendFollowRequest } from '../utils/followApi'
+import { getSuccessfulSessionCount } from '../utils/mentorSessionApi'
 
 const publicProfilesBySlug = {
   'liam-carter': {
@@ -69,10 +71,49 @@ function ProfilePage() {
   const [error, setError] = useState(null)
   const [userStatus, setUserStatus] = useState('Active')
   const [statusLoading, setStatusLoading] = useState(false)
+  const [publicProfileData, setPublicProfileData] = useState(null)
+  const [followStatus, setFollowStatus] = useState('none')
+  const [followLoading, setFollowLoading] = useState(false)
+
+  const targetUserId = isPublicProfile && /^[a-f\d]{24}$/i.test(userSlug || '') ? userSlug : null
 
   useEffect(() => {
     if (isPublicProfile) {
-      // Display public profile from hardcoded data
+      const fetchPublicProfile = async () => {
+        if (!targetUserId) {
+          return
+        }
+
+        try {
+          const response = await fetch(`/api/students/${targetUserId}`)
+          if (!response.ok) {
+            return
+          }
+
+          const data = await response.json()
+          const student = data.student
+
+          if (student) {
+            setPublicProfileData({
+              id: student._id,
+              name: student.name,
+              bio: student.bio || 'Student Member',
+              image: student.profile_pic ? `/uploads/profilePics/${student.profile_pic}` : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=320&q=80',
+              university: student.college,
+              field: student.field_of_study || 'Student',
+              year: student.year_of_study,
+              email: student.email,
+              phone: student.phone_no,
+              location: student.location || 'Not available yet',
+              role: 'student',
+            })
+          }
+        } catch (err) {
+          // Keep static fallback profile if fetch fails.
+        }
+      }
+
+      fetchPublicProfile()
       return
     }
 
@@ -160,11 +201,20 @@ function ProfilePage() {
             }))
           }
 
-          // Set mentor sessions (based on total points or fixed value)
-          setStats(prev => ({
-            ...prev,
-            mentorSessions: userProfile.total_points ? Math.floor(userProfile.total_points / 50) : 0,
-          }))
+          // Set mentor sessions (fetch from API)
+          try {
+            const sessionCountResponse = await getSuccessfulSessionCount()
+            setStats(prev => ({
+              ...prev,
+              mentorSessions: sessionCountResponse.count || 0,
+            }))
+          } catch (err) {
+            // If fetch fails, set to 0
+            setStats(prev => ({
+              ...prev,
+              mentorSessions: 0,
+            }))
+          }
         } catch (statsErr) {
           // Stats fetch failed, use defaults
           setStats({
@@ -243,8 +293,30 @@ function ProfilePage() {
     fetchProfileAndStats()
   }, [isPublicProfile, navigate])
 
+  useEffect(() => {
+    const loadFollowStatus = async () => {
+      if (!targetUserId || !isAuthenticated()) {
+        return
+      }
+
+      if (getUserId() === targetUserId) {
+        setFollowStatus('self')
+        return
+      }
+
+      try {
+        const data = await getFollowStatus(targetUserId)
+        setFollowStatus(data.status || 'none')
+      } catch (err) {
+        setFollowStatus('none')
+      }
+    }
+
+    loadFollowStatus()
+  }, [targetUserId])
+
   const activeProfile = isPublicProfile
-    ? publicProfilesBySlug[userSlug] || {
+    ? publicProfileData || publicProfilesBySlug[userSlug] || {
       name: formatSlugName(userSlug) || 'User Profile',
       bio: 'This user profile is being updated.',
       image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=320&q=80',
@@ -266,6 +338,40 @@ function ProfilePage() {
       phone: '',
       location: '',
     }
+
+  const handleFollowAction = async () => {
+    if (!targetUserId) {
+      return
+    }
+
+    if (!isAuthenticated()) {
+      navigate('/login', { state: { from: `/profile/${targetUserId}` } })
+      return
+    }
+
+    if (followStatus === 'mutual') {
+      navigate(`/messages?user=${targetUserId}`)
+      return
+    }
+
+    try {
+      setFollowLoading(true)
+      const data = await sendFollowRequest(targetUserId)
+      setFollowStatus(data.status || 'requested_sent')
+    } catch (err) {
+      // Keep existing state if request fails.
+    } finally {
+      setFollowLoading(false)
+    }
+  }
+
+  const followButtonLabel = followStatus === 'mutual'
+    ? 'Message'
+    : followStatus === 'requested_sent'
+      ? 'Requested'
+      : followStatus === 'requested_received'
+        ? 'Accept in Notifications'
+        : 'Follow'
 
   const handleLogout = () => {
     markUserLoggedOut()
@@ -355,7 +461,17 @@ function ProfilePage() {
               </div>
             </div>
             <div className="d-flex align-items-center gap-2">
-              <button type="button" className="btn btn-outline-primary" onClick={handlePostIdea}>Post Idea</button>
+              {!isPublicProfile && <button type="button" className="btn btn-outline-primary" onClick={handlePostIdea}>Post Idea</button>}
+              {isPublicProfile && targetUserId && (
+                <button
+                  type="button"
+                  className={`btn ${followStatus === 'mutual' ? 'btn-primary' : 'btn-outline-primary'}`}
+                  onClick={handleFollowAction}
+                  disabled={followLoading || followStatus === 'requested_sent'}
+                >
+                  {followLoading ? 'Please wait...' : followButtonLabel}
+                </button>
+              )}
               {!isPublicProfile && (
                 <>
                   <NavLink to="/edit-profile" className="btn btn-primary px-4">
@@ -489,28 +605,7 @@ function ProfilePage() {
             </div>
           </div>
 
-          <div className="row">
-            <div className="col-12 col-lg-8">
-              <div className="card border-0 shadow-sm profile-activity-card">
-                <div className="card-body p-3 p-md-4">
-                  <h3 className="h6 fw-bold mb-3">Recent Activity</h3>
-                  {recentActivity.length > 0 ? (
-                    recentActivity.map((activity, index) => (
-                      <div key={activity.id} className={`d-flex gap-3 ${index < recentActivity.length - 1 ? 'mb-3' : ''}`}>
-                        <div className="activity-dot">{activity.icon}</div>
-                        <div>
-                          <p className="mb-1 fw-semibold">{activity.title}</p>
-                          <p className="small text-secondary mb-0">{activity.description}</p>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="text-secondary mb-0">No recent activity yet.</p>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
+
         </div>
       </section>
 

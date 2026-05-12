@@ -266,12 +266,6 @@ function IdeaDiscussionPage() {
                           <p className="small text-secondary mb-2">
                             {comment.text}
                           </p>
-                          <button
-                            type="button"
-                            className="btn btn-link p-0 small text-decoration-none"
-                          >
-                            ↪ Reply
-                          </button>
                         </div>
                       </div>
                     </div>
@@ -306,28 +300,6 @@ function IdeaDiscussionPage() {
                   >
                     View Profile
                   </NavLink>
-                </div>
-              </div>
-
-              <div className="card border-0 shadow-sm idea-author-card mb-3">
-                <div className="card-body p-3 p-md-4">
-                  <p className="small text-uppercase text-secondary fw-semibold mb-2">
-                    Quick Stats
-                  </p>
-                  <div className="d-flex gap-4">
-                    <div>
-                      <p className="h3 fw-bold text-primary mb-0">
-                        {summary.views}
-                      </p>
-                      <p className="small text-secondary mb-0">Views</p>
-                    </div>
-                    <div>
-                      <p className="h3 fw-bold text-primary mb-0">
-                        {summary.upvotes}
-                      </p>
-                      <p className="small text-secondary mb-0">Upvotes</p>
-                    </div>
-                  </div>
                 </div>
               </div>
 

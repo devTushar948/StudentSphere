@@ -16,6 +16,7 @@ function AdminUserManagePage() {
   const navigate = useNavigate()
   const location = useLocation()
   const [users, setUsers] = useState([])
+  const [searchTerm, setSearchTerm] = useState('')
   // Initialize role filter from URL query (e.g. ?role=Student)
   const [roleFilter, setRoleFilter] = useState(() => {
     try {
@@ -107,6 +108,17 @@ function AdminUserManagePage() {
     fetchUsers()
   }, [roleFilter, statusFilter])
 
+  // Filter users by search term (name, email, or ID)
+  const filteredUsers = users.filter((user) => {
+    if (!searchTerm) return true
+    const searchLower = searchTerm.toLowerCase()
+    return (
+      user.name?.toLowerCase().includes(searchLower) ||
+      user.email?.toLowerCase().includes(searchLower) ||
+      user._id?.toLowerCase().includes(searchLower)
+    )
+  })
+
   return (
     <div className="admin-dashboard-page">
       <aside className="admin-sidebar">
@@ -149,7 +161,13 @@ function AdminUserManagePage() {
 
           <div className="card border-0 shadow-sm admin-filter-card mb-3">
             <div className="card-body p-2 p-md-3 d-flex flex-wrap gap-2">
-              <input type="search" className="form-control admin-users-search" placeholder="Search by name, email, or ID..." />
+              <input 
+                type="search" 
+                className="form-control admin-users-search" 
+                placeholder="Search by name, email, or ID..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
               <select 
                 className="form-select admin-filter-select"
                 value={roleFilter}
@@ -190,12 +208,12 @@ function AdminUserManagePage() {
                     <tr>
                       <td colSpan="5" className="text-center py-4 text-secondary">Loading users...</td>
                     </tr>
-                  ) : users.length === 0 ? (
+                  ) : filteredUsers.length === 0 ? (
                     <tr>
                       <td colSpan="5" className="text-center py-4 text-secondary">No users found.</td>
                     </tr>
                   ) : (
-                    users.map((user) => {
+                    filteredUsers.map((user) => {
                       const avatarUrl = user.profile_pic ? `/uploads/profilePics/${user.profile_pic}` : 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=120&q=80';
                       const displayRole = user.role ? `${user.role.charAt(0).toUpperCase()}${user.role.slice(1)}` : 'Unknown';
                       const status = user.status || 'Active';
@@ -244,7 +262,7 @@ function AdminUserManagePage() {
               </table>
             </div>
             <div className="admin-table-footer d-flex justify-content-between align-items-center p-3">
-              <span className="small text-secondary">Showing {users.length} results</span>
+              <span className="small text-secondary">Showing {filteredUsers.length} results</span>
             </div>
           </div>
         </main>

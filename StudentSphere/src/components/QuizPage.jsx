@@ -4,6 +4,7 @@ import Header from './layout/Header'
 import Footer from './layout/Footer'
 import QuestionNavigator from './QuestionNavigator'
 import QuestionPanel from './QuestionPanel'
+import { getLeaderboardByQuiz } from '../utils/leaderboardApi'
 
 function QuizPage() {
   const navigate = useNavigate()
@@ -17,6 +18,7 @@ function QuizPage() {
   const [quizInfo, setQuizInfo] = useState(null)
   const [loadingQuiz, setLoadingQuiz] = useState(true)
   const [quizError, setQuizError] = useState(null)
+  const [quizLeaderboard, setQuizLeaderboard] = useState([])
 
   const quizId = location.state?.quizId || new URLSearchParams(location.search).get('quizId')
 
@@ -91,6 +93,34 @@ function QuizPage() {
       isCancelled = true
     }
   }, [quizId])
+
+  useEffect(() => {
+    let isCancelled = false
+
+    const fetchQuizLeaderboard = async () => {
+      if (!showResult || !quizInfo?.id) {
+        setQuizLeaderboard([])
+        return
+      }
+
+      try {
+        const response = await getLeaderboardByQuiz(quizInfo.id, 1, 3)
+        if (!isCancelled) {
+          setQuizLeaderboard(response?.leaderboard || [])
+        }
+      } catch (error) {
+        if (!isCancelled) {
+          setQuizLeaderboard([])
+        }
+      }
+    }
+
+    fetchQuizLeaderboard()
+
+    return () => {
+      isCancelled = true
+    }
+  }, [showResult, quizInfo?.id])
 
   const sessionQuestions = quizInfo?.questions || []
   const quizTitle = quizInfo?.title || 'Quiz'
@@ -377,9 +407,24 @@ function QuizPage() {
                   <div className="card-body p-3 p-md-4">
                     <h3 className="h6 fw-bold mb-3">Top Performances</h3>
                     <div className="d-grid gap-2">
-                      <div className="result-rank-row"><span>1. Elena Rodriguez</span><strong>95%</strong></div>
-                      <div className="result-rank-row"><span>2. Marcus Chen</span><strong>91%</strong></div>
-                      <div className="result-rank-row active"><span>4. You (Alex)</span><strong>{resultData.accuracy}%</strong></div>
+                      {quizLeaderboard.length > 0 ? (
+                        quizLeaderboard.map((entry) => (
+                          <div
+                            className={`result-rank-row ${entry.rank === 1 ? 'active' : ''}`}
+                            key={`${entry._id || entry.rank}-${entry.user_id?._id || entry.user_id?.name || 'leaderboard'}`}
+                          >
+                            <span>
+                              {entry.rank}. {entry.user_id?.name || 'Student'}
+                            </span>
+                            <strong>{entry.score} PTS</strong>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="result-rank-row">
+                          <span>No leaderboard data yet</span>
+                          <strong>--</strong>
+                        </div>
+                      )}
                     </div>
                     <button
                       type="button"
@@ -387,16 +432,6 @@ function QuizPage() {
                       onClick={() => navigate('/leaderboard')}
                     >
                       View Full Leaderboard
-                    </button>
-                  </div>
-                </div>
-
-                <div className="card border-0 shadow-sm result-help-card">
-                  <div className="card-body p-3 p-md-4">
-                    <p className="small text-primary fw-semibold mb-1">Need Help?</p>
-                    <p className="small text-secondary mb-3">Unsure on some concepts? Ask a mentor for detailed feedback.</p>
-                    <button type="button" className="btn btn-primary w-100" onClick={() => navigate('/mentor')}>
-                      Connect with Mentors
                     </button>
                   </div>
                 </div>

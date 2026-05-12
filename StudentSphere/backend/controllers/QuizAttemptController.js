@@ -46,18 +46,26 @@ export const attemptQuiz = async (req, res, next) => {
 
     await quizAttempt.save();
 
-    // Update leaderboard
+    // Update leaderboard with cumulative scoring
+    // Get all previous leaderboard entries for this user to calculate cumulative score
+    const allUserLeaderboardEntries = await Leaderboard.find({ user_id });
+    const sumOfPreviousScores = allUserLeaderboardEntries.reduce((sum, entry) => sum + (entry.score || 0), 0);
+    
+    // Calculate new score: (sum of previous scores + new raw score) × 50
+    const newCumulativeScore = (sumOfPreviousScores + score * 50 / 50) * 50 / 50;
+    const cumulativeScoreWithMultiplier = (sumOfPreviousScores / 50 + score) * 50;
+    
     let leaderboardEntry = await Leaderboard.findOne({ quiz_id, user_id });
 
     if (!leaderboardEntry) {
       leaderboardEntry = new Leaderboard({
         quiz_id,
         user_id,
-        score,
+        score: score * 50,
         badge: score >= 80 ? "Gold" : score >= 60 ? "Silver" : "Bronze",
       });
-    } else if (score > leaderboardEntry.score) {
-      leaderboardEntry.score = score;
+    } else if (score * 50 > leaderboardEntry.score) {
+      leaderboardEntry.score = score * 50;
       leaderboardEntry.badge = score >= 80 ? "Gold" : score >= 60 ? "Silver" : "Bronze";
       leaderboardEntry.attempt_date = new Date();
     }

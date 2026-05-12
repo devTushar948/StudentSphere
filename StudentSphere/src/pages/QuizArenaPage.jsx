@@ -13,6 +13,25 @@ function QuizArenaPage() {
   const navigate = useNavigate();
   const [categories, setCategories] = useState([]);
 
+  const redirectGuestToLogin = (event, fromPath, message) => {
+    if (isAuthenticated()) {
+      return false;
+    }
+
+    if (event) {
+      event.preventDefault();
+    }
+
+    navigate('/login', {
+      state: {
+        from: fromPath,
+        message,
+      },
+    });
+
+    return true;
+  };
+
   useEffect(() => {
     const fetchCategories = async () => {
       try {
@@ -41,23 +60,19 @@ function QuizArenaPage() {
   }, []);
 
   const handleQuizStart = (event) => {
-    if (isAuthenticated()) {
-      return;
-    }
+    redirectGuestToLogin(event, '/quiz/categories', 'Please login to play quizzes.');
+  };
 
-    event.preventDefault();
-    const shouldLogin = window.confirm(
-      "Please login to play quizzes. Continue to Login?",
+  const handleCategoryOpen = (event, slug) => {
+    redirectGuestToLogin(
+      event,
+      `/quiz/category/${slug}`,
+      'Please login to access quiz categories.',
     );
+  };
 
-    if (shouldLogin) {
-      navigate("/login", {
-        state: {
-          from: "/quiz/categories",
-          message: "Please login to play quizzes.",
-        },
-      });
-    }
+  const handleExploreMore = (event) => {
+    redirectGuestToLogin(event, '/quiz/categories', 'Please login to explore all quizzes.');
   };
 
   const displayedCategories = categories.slice(0, 8);
@@ -107,6 +122,7 @@ function QuizArenaPage() {
             {categories.length > 8 && (
               <NavLink
                 to="/quiz/categories"
+                onClick={handleExploreMore}
                 className="small fw-semibold text-decoration-none text-primary"
                 style={{
                   background: "none",
@@ -125,6 +141,7 @@ function QuizArenaPage() {
               <div className="col-12 col-md-6 col-lg-3" key={item.title}>
                 <NavLink
                   to={`/quiz/category/${item.slug}`}
+                  onClick={(event) => handleCategoryOpen(event, item.slug)}
                   className="text-decoration-none"
                 >
                   <article

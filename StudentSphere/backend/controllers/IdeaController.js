@@ -1,5 +1,9 @@
 import Idea from "../model/Idea.js";
 import IdeaComment from "../model/IdeaComment.js";
+import IdeaCategory from "../model/IdeaCategory.js";
+import mongoose from "mongoose";
+import User from "../model/User.js";
+import { createIdeaNotifications } from "../utils/notificationService.js";
 
 export const createIdea = async (req, res, next) => {
   try {
@@ -8,13 +12,28 @@ export const createIdea = async (req, res, next) => {
 
     const media = req.files?.map((file) => file.filename) || [];
 
+    let categoryId = category;
+    const isHex24 = /^[0-9a-fA-F]{24}$/.test(category);
+    if (!isHex24) {
+      // Escape regex special characters
+      const escapeRegex = (string) => string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      // It's a new category name, find or create it
+      let newCategory = await IdeaCategory.findOne({ name: { $regex: new RegExp(`^${escapeRegex(category)}$`, 'i') } });
+      if (!newCategory) {
+        newCategory = new IdeaCategory({ name: category });
+        await newCategory.save();
+      }
+      categoryId = newCategory._id;
+    }
+
     const idea = new Idea({
       title,
-      category,
+      category: categoryId,
       description,
       author_id,
       hero_image: hero_image || null,
       media,
+      status: "Published",
       attachments: Array.isArray(attachments)
         ? attachments
         : attachments
@@ -26,6 +45,13 @@ export const createIdea = async (req, res, next) => {
     await idea.save();
     await idea.populate("category", "name");
     await idea.populate("author_id", "name profile_pic designation bio college field_of_study");
+
+    const author = await User.findById(author_id).select("name");
+    await createIdeaNotifications({
+      idea,
+      authorName: author?.name || "A student",
+      authorId: author_id,
+    });
 
     res.status(201).json({
       message: "Idea created successfully",
@@ -81,7 +107,14 @@ export const getIdeaById = async (req, res, next) => {
   try {
     const idea = await Idea.findById(req.params.id)
       .populate("category", "name icon description")
-      .populate("author_id", "name email profile_pic bio designation college field_of_study");
+      .populate({
+        path: "author_id",
+        select: "name email profile_pic bio designation college field_of_study followers",
+        populate: {
+          path: "followers",
+          select: "name role profile_pic professional_title current_organization",
+        },
+      });
 
     if (!idea) {
       return res.status(404).json({ message: "Idea not found" });

@@ -7,15 +7,7 @@ import { rules, useFormValidation } from "../validation/formValidation";
 import Header from "../components/layout/Header";
 import Footer from "../components/layout/Footer";
 
-const categories = [
-  "Artificial Intelligence",
-  "Sustainability",
-  "FinTech",
-  "HealthTech",
-  "Biotechnology",
-  "Social Impact",
-  "Education Technology",
-];
+
 
 function SubmitIdeaPage() {
   const navigate = useNavigate();
@@ -24,7 +16,23 @@ function SubmitIdeaPage() {
   const [heroUploading, setHeroUploading] = useState(false);
   const [heroUrl, setHeroUrl] = useState("");
   const [editorContent, setEditorContent] = useState("");
+  const [categories, setCategories] = useState([]);
   const editorRef = useRef(null);
+
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const res = await fetch("/api/quiz-categories");
+        if (res.ok) {
+          const data = await res.json();
+          setCategories(data.categories || []);
+        }
+      } catch (err) {
+        console.error("Failed to fetch categories:", err);
+      }
+    };
+    fetchCategories();
+  }, []);
 
   const validationRules = {
     ideaTitle: [
@@ -33,7 +41,6 @@ function SubmitIdeaPage() {
       rules.maxLength(100, "Title must not exceed 100 characters"),
     ],
     category: [rules.required("Please select a category")],
-    attachments: [],
   };
 
   const {
@@ -48,7 +55,6 @@ function SubmitIdeaPage() {
     initialValues: {
       ideaTitle: "",
       category: "",
-      attachments: ["project_proposal_draft.pdf"],
     },
     validationRules,
     onSubmit: async (formValues) => {
@@ -56,8 +62,9 @@ function SubmitIdeaPage() {
       setSubmitError("");
       
       // Validate editor content
-      if (!editorContent || editorContent.trim().length < 20) {
-        setSubmitError("Description must be at least 20 characters");
+      const plainText = editorContent.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
+      if (!plainText || plainText.length < 10) {
+        setSubmitError("Description must be at least 10 characters");
         return;
       }
 
@@ -67,7 +74,6 @@ function SubmitIdeaPage() {
           category: formValues.category,
           description: editorContent,
           hero_image: heroUrl || null,
-          attachments: formValues.attachments || [],
         };
 
         const token = getToken();
@@ -169,23 +175,24 @@ function SubmitIdeaPage() {
                   <label className="form-label submit-idea-label">
                     Category
                   </label>
-                  <select
+                  <input
+                    type="text"
                     name="category"
+                    list="category-list"
                     className={getInputClass(
                       "category",
-                      "form-select submit-idea-input",
+                      "form-control submit-idea-input",
                     )}
+                    placeholder="Select or type a category"
                     value={values.category}
                     onChange={handleChange}
                     onBlur={handleBlur}
-                  >
-                    <option value="">Select a category</option>
+                  />
+                  <datalist id="category-list">
                     {categories.map((item) => (
-                      <option key={item} value={item}>
-                        {item}
-                      </option>
+                      <option key={item._id} value={item.category_name || item.name} />
                     ))}
-                  </select>
+                  </datalist>
                   {errors.category && (
                     <div className="invalid-feedback d-block small">
                       {errors.category}
@@ -198,14 +205,15 @@ function SubmitIdeaPage() {
                     Description
                   </label>
                   <Editor
+                    apiKey="qagffr3pkuv17a8on1afax661irst1hbr4e6tbv888sz91jc"
                     ref={editorRef}
                     value={editorContent}
                     onEditorChange={(content) => setEditorContent(content)}
                     init={editorConfig}
                   />
-                  {editorContent.trim().length < 20 && (
+                  {editorContent.replace(/<[^>]*>/g, '').trim().length > 0 && editorContent.replace(/<[^>]*>/g, '').trim().length < 10 && (
                     <div className="invalid-feedback d-block small" style={{ display: 'block' }}>
-                      Description must be at least 20 characters
+                      Description must be at least 10 characters
                     </div>
                   )}
                 </div>
@@ -219,35 +227,6 @@ function SubmitIdeaPage() {
                       <img src={heroUrl} alt="Hero" style={{ maxWidth: '160px', borderRadius: 8 }} />
                     </div>
                   )}
-
-                  <label className="form-label submit-idea-label">
-                    Attachments
-                  </label>
-                  <button
-                    type="button"
-                    className="btn submit-idea-upload-box w-100"
-                    onClick={() =>
-                      setFieldValue("attachments", [
-                        ...(values.attachments || []),
-                        "supporting_notes.pdf",
-                      ])
-                    }
-                  >
-                    Drop your files here or <span>browse</span>
-                    <small>Upload PDF, PNG, JPG (Max 10MB per file)</small>
-                  </button>
-
-                  <div className="d-flex flex-wrap gap-2 mt-2">
-                    {values.attachments &&
-                      values.attachments.map((file, index) => (
-                        <span
-                          className="submit-file-chip"
-                          key={`${file}-${index}`}
-                        >
-                          {file}
-                        </span>
-                      ))}
-                  </div>
                 </div>
 
                 <button

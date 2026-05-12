@@ -72,7 +72,6 @@ function IdeaDetailsPage() {
     const sentences = intro.split(/[.!?]/).map((piece) => piece.trim()).filter(Boolean)
     const challenge = sentences.slice(1).join('. ') || intro
     const heroImage = idea.hero_image || idea.media?.[0] || 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1500&q=80'
-    const extraImages = idea.media?.length > 1 ? idea.media.slice(1, 3) : [heroImage, heroImage]
     const features = (idea.attachments?.length > 0 ? idea.attachments : idea.tags || []).map((item) => String(item))
 
     return {
@@ -85,8 +84,7 @@ function IdeaDetailsPage() {
       heroImage,
       intro,
       challenge,
-      imageOne: extraImages[0],
-      imageTwo: extraImages[1],
+      
       features: features.length > 0 ? features : [descriptionText || 'Project details are being prepared.'],
       author: {
         name: author.name || 'Student Author',
@@ -98,6 +96,8 @@ function IdeaDetailsPage() {
     }
   }, [idea])
 
+  const activeIdea = derivedIdea
+
   const displayComments = comments.map((comment, index) => ({
     id: comment._id || index + 1,
     name: comment.author_id?.name || 'Community Member',
@@ -106,6 +106,16 @@ function IdeaDetailsPage() {
     highlight: index === 0,
     image: comment.author_id?.profile_pic ? `/uploads/profilePics/${comment.author_id.profile_pic}` : 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=120&q=80',
   }))
+
+  const displayMentors = (activeIdea?.author?.followers || [])
+    .filter((follower) => follower?.role === 'mentor')
+    .map((mentor) => ({
+      id: mentor._id,
+      name: mentor.name || 'Mentor',
+      title: mentor.professional_title || mentor.current_organization || 'Mentor',
+      slug: mentor._id,
+      image: mentor.profile_pic ? `/uploads/profilePics/${mentor.profile_pic}` : 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=120&q=80',
+    }))
 
   if (loading) {
     return (
@@ -118,8 +128,6 @@ function IdeaDetailsPage() {
       </div>
     )
   }
-
-  const activeIdea = derivedIdea
 
   if (!activeIdea) {
     return (
@@ -164,14 +172,7 @@ function IdeaDetailsPage() {
               <h2 className="h3 fw-bold mt-4 mb-2">The Core Challenge</h2>
               <p className="idea-detail-text">{activeIdea.challenge}</p>
 
-              <div className="row g-3 mb-3">
-                <div className="col-12 col-md-6">
-                  <img src={activeIdea.imageOne} alt="Challenge analytics" className="idea-detail-subimage" />
-                </div>
-                <div className="col-12 col-md-6">
-                  <img src={activeIdea.imageTwo} alt="Architecture workflow" className="idea-detail-subimage" />
-                </div>
-              </div>
+              {/* Secondary images removed: show only hero image to keep UI consistent */}
 
               <h3 className="h4 fw-bold mb-2">Key Features</h3>
               <div className="d-grid gap-2 mb-4">
@@ -207,7 +208,7 @@ function IdeaDetailsPage() {
                     </div>
                   </div>
                   <p className="small text-secondary mb-3">{activeIdea.author.note}</p>
-                  <NavLink to={`/profile/${activeIdea.author.slug}`} className="btn btn-primary w-100">Contact Author</NavLink>
+                  <NavLink to={`/profile/${activeIdea.author.slug}`} className="btn btn-primary w-100">Visit Profile</NavLink>
                 </div>
               </div>
 
@@ -215,12 +216,14 @@ function IdeaDetailsPage() {
                 <div className="card-body p-3 p-md-4">
                   <div className="d-flex justify-content-between align-items-center mb-3">
                     <h3 className="h5 fw-bold mb-0">Mentors Following</h3>
-                    <span className="small text-secondary">{displayComments.length}</span>
+                    <span className="small text-secondary">{displayMentors.length}</span>
                   </div>
 
                   <div className="d-grid gap-2">
-                    {displayComments.slice(0, 3).map((comment) => (
-                      <div className="idea-mentor-row" key={comment.id}><span>{comment.name}</span><small>{comment.ago}</small></div>
+                    {displayMentors.slice(0, 3).map((mentor) => (
+                      <NavLink to={`/mentor/${mentor.slug}`} className="idea-mentor-row text-decoration-none" key={mentor.id}>
+                        <span>{mentor.name}</span><small>{mentor.title}</small>
+                      </NavLink>
                     ))}
                   </div>
 

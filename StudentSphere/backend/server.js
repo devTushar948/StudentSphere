@@ -24,6 +24,11 @@ import ideaCommentRoutes from "./routes/ideaCommentRoutes.js";
 import ideaCategoryRoutes from "./routes/ideaCategoryRoutes.js";
 import uploadRoutes from "./routes/uploadRoutes.js";
 import debugRoutes from "./routes/debugRoutes.js";
+import mentorSessionRoutes from "./routes/mentorSessionRoutes.js";
+import notificationRoutes from "./routes/notificationRoutes.js";
+import paymentRoutes from "./routes/payment.js";
+import followRoutes from "./routes/followRoutes.js";
+import messageRoutes from "./routes/messageRoutes.js";
 
 // Import middleware
 import { errorHandler } from "./middleware/errorHandler.js";
@@ -64,6 +69,11 @@ app.use("/api/ideas", ideaRoutes);
 app.use("/api/idea-comments", ideaCommentRoutes);
 app.use("/api/idea-categories", ideaCategoryRoutes);
 app.use("/api/uploads", uploadRoutes);
+app.use("/api/mentor-sessions", mentorSessionRoutes);
+app.use("/api/notifications", notificationRoutes);
+app.use("/api/payment", paymentRoutes);
+app.use("/api/follows", followRoutes);
+app.use("/api/messages", messageRoutes);
 
 // Debug routes (for development)
 app.use("/api/debug", debugRoutes);

@@ -143,6 +143,18 @@ const userSchema = new mongoose.Schema(
       standard_session_1h: { type: Number, default: null },
       monthly_retainer: { type: Number, default: null },
     },
+    followers: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
+    following: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
     bio: {
       type: String,
       maxlength: 500,

@@ -76,3 +76,44 @@ export const uploadIdeaHero = createImageUpload({
   prefix: "ideaHero",
   maxFileSizeMB: 5,
 });
+
+const attachmentFileFilter = (req, file, cb) => {
+  const allowedMimes = [
+    "application/pdf",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/msword",
+    "application/zip",
+    "application/x-zip-compressed",
+    "application/octet-stream",
+  ];
+
+  const allowedExtensions = [".pdf", ".doc", ".docx", ".zip"];
+  const extension = path.extname(file.originalname || "").toLowerCase();
+
+  if (allowedMimes.includes(file.mimetype) && allowedExtensions.includes(extension)) {
+    cb(null, true);
+  } else {
+    cb(new Error("Only PDF, DOC, DOCX, and ZIP files are allowed"), false);
+  }
+};
+
+const sessionAttachmentDir = path.join("uploads", "sessionAttachments");
+ensureUploadDir(sessionAttachmentDir);
+
+const sessionAttachmentStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, sessionAttachmentDir);
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
+    cb(null, `sessionAttachment-${uniqueSuffix}${path.extname(file.originalname)}`);
+  },
+});
+
+export const uploadSessionAttachment = multer({
+  storage: sessionAttachmentStorage,
+  fileFilter: attachmentFileFilter,
+  limits: {
+    fileSize: 10 * 1024 * 1024,
+  },
+});

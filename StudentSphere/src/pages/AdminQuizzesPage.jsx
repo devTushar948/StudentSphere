@@ -8,6 +8,7 @@ function AdminQuizzesPage() {
   const location = useLocation()
   const [statusFilter, setStatusFilter] = useState('All Status')
   const [categoryFilter, setCategoryFilter] = useState('All Categories')
+  const [searchTerm, setSearchTerm] = useState('')
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(false)
 
@@ -46,6 +47,16 @@ function AdminQuizzesPage() {
       topics: c.quiz_count > 0 ? c.quiz_count : 'No Data',
     }))
   }, [categories])
+
+  // Filter categories by search term (name or description)
+  const filteredCategories = useMemo(() => {
+    if (!searchTerm) return categoriesView
+    const searchLower = searchTerm.toLowerCase()
+    return categoriesView.filter((cat) => 
+      cat.category_name?.toLowerCase().includes(searchLower) ||
+      cat.description?.toLowerCase().includes(searchLower)
+    )
+  }, [categoriesView, searchTerm])
 
   const handleLogout = () => {
     markUserLoggedOut()
@@ -110,7 +121,13 @@ function AdminQuizzesPage() {
                   <circle cx="11" cy="11" r="7" />
                   <path d="M20 20l-3.5-3.5" />
                 </svg>
-                <input type="search" className="form-control admin-users-search" placeholder="Search quizzes by name, category..." />
+                <input 
+                  type="search" 
+                  className="form-control admin-users-search" 
+                  placeholder="Search quizzes by name, category..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
               </div>
               <select
                 className="form-select admin-filter-select"
@@ -154,13 +171,13 @@ function AdminQuizzesPage() {
                     </tr>
                   )}
 
-                  {!loading && categoriesView.length === 0 && (
+                  {!loading && filteredCategories.length === 0 && (
                     <tr>
                       <td colSpan={6} className="text-center py-4">No Data</td>
                     </tr>
                   )}
 
-                  {!loading && categoriesView.map((cat) => (
+                  {!loading && filteredCategories.map((cat) => (
                     <CategoryRow
                       key={cat._id}
                       category={cat}

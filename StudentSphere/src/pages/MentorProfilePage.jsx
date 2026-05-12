@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { NavLink, useNavigate, useParams } from 'react-router-dom'
-import { getToken, getUserRole, markUserLoggedOut } from '../utils/auth'
+import { getToken, getUserRole, markUserLoggedOut, getUserId, isAuthenticated } from '../utils/auth'
 import Header from '../components/layout/Header'
 import Footer from '../components/layout/Footer'
+import { getFollowStatus, sendFollowRequest } from '../utils/followApi'
 
 const mentorProfiles = {
   'dr-sarah-jenkins': {
@@ -103,6 +104,54 @@ function getDisplayValue(value, fallback = 'Not available yet') {
   return value
 }
 
+function formatSessionDate(dateValue) {
+  if (!dateValue) {
+    return 'Not available yet'
+  }
+
+  const parsed = new Date(dateValue)
+  if (Number.isNaN(parsed.getTime())) {
+    return 'Not available yet'
+  }
+
+  return parsed.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  })
+}
+
+function toSessionDateTime(session) {
+  if (!session?.session_date) {
+    return null
+  }
+
+  const dateOnly = new Date(session.session_date)
+  if (Number.isNaN(dateOnly.getTime())) {
+    return null
+  }
+
+  const timeValue = (session.start_time || '').trim()
+  const match = timeValue.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i)
+
+  if (!match) {
+    return new Date(dateOnly.getFullYear(), dateOnly.getMonth(), dateOnly.getDate(), 0, 0, 0)
+  }
+
+  let hours = Number(match[1])
+  const minutes = Number(match[2])
+  const period = match[3].toUpperCase()
+
+  if (period === 'PM' && hours !== 12) {
+    hours += 12
+  }
+  if (period === 'AM' && hours === 12) {
+    hours = 0
+  }
+
+  return new Date(dateOnly.getFullYear(), dateOnly.getMonth(), dateOnly.getDate(), hours, minutes, 0)
+}
+
 function buildMentorProfileModel(mentorData = {}, fallbackName = 'Not available yet') {
   const specialties = Array.isArray(mentorData.specialties)
     ? mentorData.specialties
@@ -135,6 +184,7 @@ function buildMentorProfileModel(mentorData = {}, fallbackName = 'Not available 
     : 'Not available yet'
 
   return {
+    id: mentorData._id || mentorData.id || null,
     name: mentorData.name || fallbackName,
     title: displayCompany ? `${displayTitle} @ ${displayCompany}` : displayTitle,
     subtitle: displaySubtitle,
@@ -189,6 +239,58 @@ function MentorProfilePage() {
   const [error, setError] = useState(null)
   const [userStatus, setUserStatus] = useState('Active')
   const [statusLoading, setStatusLoading] = useState(false)
+  const [bookedSessions, setBookedSessions] = useState([])
+  const [bookedSessionsLoading, setBookedSessionsLoading] = useState(false)
+  const [followStatus, setFollowStatus] = useState('none')
+  const [followLoading, setFollowLoading] = useState(false)
+
+  const upcomingBookedSessions = useMemo(() => {
+    const now = new Date()
+    const upcoming = []
+
+    bookedSessions.forEach((session) => {
+      const sessionDateTime = toSessionDateTime(session)
+      if (!sessionDateTime) {
+        return
+      }
+
+      if (sessionDateTime >= now) {
+        upcoming.push(session)
+      }
+    })
+
+    upcoming.sort((a, b) => {
+      const aTime = toSessionDateTime(a)?.getTime() || 0
+      const bTime = toSessionDateTime(b)?.getTime() || 0
+      return aTime - bTime
+    })
+
+    return upcoming
+  }, [bookedSessions])
+
+  const fetchMentorBookedSessions = async (mentorId) => {
+    if (!mentorId) {
+      setBookedSessions([])
+      return
+    }
+
+    try {
+      setBookedSessionsLoading(true)
+      const response = await fetch(`/api/mentor-sessions/mentor/${mentorId}/booked?limit=6`)
+
+      if (!response.ok) {
+        setBookedSessions([])
+        return
+      }
+
+      const data = await response.json()
+      setBookedSessions(Array.isArray(data.data) ? data.data : [])
+    } catch (err) {
+      setBookedSessions([])
+    } finally {
+      setBookedSessionsLoading(false)
+    }
+  }
 
   useEffect(() => {
     if (!isOwnProfile) {
@@ -210,6 +312,7 @@ function MentorProfilePage() {
           const mentorData = data.mentor || {}
 
           setMentor(buildMentorProfileModel(mentorData, 'Not available yet'))
+          await fetchMentorBookedSessions(mentorData._id || mentorSlug)
         } catch (err) {
           setError(err.message)
           const fallbackProfile = mentorProfiles[mentorSlug] || {
@@ -217,6 +320,7 @@ function MentorProfilePage() {
             name: formatSlugName(mentorSlug) || defaultMentor.name,
           }
           setMentor(fallbackProfile)
+          setBookedSessions([])
         } finally {
           setLoading(false)
         }
@@ -252,8 +356,10 @@ function MentorProfilePage() {
 
         setMentor(buildMentorProfileModel(mentorData, 'Not available yet'))
         setUserStatus(mentorData.status || 'Active')
+        await fetchMentorBookedSessions(mentorData._id)
       } catch (err) {
         setError(err.message)
+        setBookedSessions([])
       } finally {
         setLoading(false)
       }
@@ -261,6 +367,28 @@ function MentorProfilePage() {
 
     fetchMentorProfile()
   }, [isOwnProfile, mentorSlug, navigate])
+
+  useEffect(() => {
+    const loadFollowStatus = async () => {
+      if (isOwnProfile || !mentor?.id || !isAuthenticated()) {
+        return
+      }
+
+      if (getUserId() === mentor.id) {
+        setFollowStatus('self')
+        return
+      }
+
+      try {
+        const data = await getFollowStatus(mentor.id)
+        setFollowStatus(data.status || 'none')
+      } catch (err) {
+        setFollowStatus('none')
+      }
+    }
+
+    loadFollowStatus()
+  }, [isOwnProfile, mentor?.id])
 
   const handleLogout = () => {
     markUserLoggedOut()
@@ -290,6 +418,32 @@ function MentorProfilePage() {
     }
   }
 
+  const handleFollowAction = async () => {
+    if (!mentor?.id) {
+      return
+    }
+
+    if (!isAuthenticated()) {
+      navigate('/login', { state: { from: `/mentor/${mentorSlug}` } })
+      return
+    }
+
+    if (followStatus === 'mutual') {
+      navigate(`/messages?user=${mentor.id}`)
+      return
+    }
+
+    try {
+      setFollowLoading(true)
+      const data = await sendFollowRequest(mentor.id)
+      setFollowStatus(data.status || 'requested_sent')
+    } catch (err) {
+      // Keep existing state if request fails.
+    } finally {
+      setFollowLoading(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="mentor-profile-page bg-body-tertiary min-vh-100 d-flex flex-column">
@@ -310,6 +464,13 @@ function MentorProfilePage() {
   const displayName = displayMentor.name || 'Not available yet'
   const displayImage = displayMentor.image || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=320&q=80'
   const isVisitor = !isOwnProfile
+  const followButtonLabel = followStatus === 'mutual'
+    ? 'Message'
+    : followStatus === 'requested_sent'
+      ? 'Requested'
+      : followStatus === 'requested_received'
+        ? 'Accept in Notifications'
+        : 'Follow'
 
   return (
     <div className="mentor-profile-page bg-body-tertiary min-vh-100 d-flex flex-column">
@@ -376,6 +537,14 @@ function MentorProfilePage() {
                     <button type="button" className="btn btn-light border rounded-pill btn-sm">↗</button>
                     <button type="button" className="btn btn-light border rounded-pill btn-sm">⋯</button>
                     <span className="small text-secondary">★ {displayMentor.rating || 'N/A'} ({displayMentor.reviewsCount ?? 'N/A'} reviews)</span>
+                    <button
+                      type="button"
+                      className={`btn ${followStatus === 'mutual' ? 'btn-primary' : 'btn-outline-primary'} px-3`}
+                      onClick={handleFollowAction}
+                      disabled={followLoading || followStatus === 'requested_sent'}
+                    >
+                      {followLoading ? 'Please wait...' : followButtonLabel}
+                    </button>
                     <NavLink to={`/mentor/${mentorSlug}/book-session`} className="btn btn-primary px-4 mentor-book-btn">
                       Book a Session
                     </NavLink>
@@ -543,6 +712,32 @@ function MentorProfilePage() {
                       <p className="text-secondary mb-0">Not available yet</p>
                     )}
                   </div>
+                </div>
+              </div>
+
+              <div className="card border-0 shadow-sm mentor-profile-side-card mb-3">
+                <div className="card-body p-3 p-md-4">
+                  <h3 className="h6 fw-bold mb-3">Booked Sessions</h3>
+                  {bookedSessionsLoading ? (
+                    <p className="text-secondary small mb-0">Loading booked sessions...</p>
+                  ) : upcomingBookedSessions.length > 0 ? (
+                    <div className="d-grid gap-2">
+                      {upcomingBookedSessions.map((session) => (
+                        <div className="mentor-area-box" key={session._id}>
+                          <div className="d-flex justify-content-between align-items-start gap-2">
+                            <p className="mb-1 fw-semibold small">{formatSessionDate(session.session_date)}</p>
+                            <span className="badge bg-light text-secondary">{session.session_status || 'Scheduled'}</span>
+                          </div>
+                          <p className="mb-1 small text-secondary">
+                            {session.start_time || 'Not available yet'} - {session.end_time || 'Not available yet'}
+                          </p>
+                          <p className="mb-0 small text-secondary">{session.communication_tool || 'Not available yet'}</p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-secondary mb-0">No upcoming sessions yet</p>
+                  )}
                 </div>
               </div>
 

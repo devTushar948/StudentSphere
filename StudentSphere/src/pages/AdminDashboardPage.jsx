@@ -15,12 +15,16 @@ function AdminDashboardPage() {
     { icon: '◌', label: 'Ideas Submitted', value: '...', trend: '', tone: 'admin-stat-green', key: 'ideas' },
   ])
   const [latestActiveQuiz, setLatestActiveQuiz] = useState(null)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     const fetchAdminProfile = async () => {
       try {
         const token = getToken()
-        if (!token) return
+        if (!token) {
+          console.warn('No token found for admin profile')
+          return
+        }
 
         const response = await fetch('/api/admins/profile', {
           headers: {
@@ -29,7 +33,10 @@ function AdminDashboardPage() {
         })
 
         const data = await response.json()
-        if (!response.ok) return
+        if (!response.ok) {
+          console.error('Failed to fetch admin profile:', data)
+          return
+        }
 
         const profile = data.admin || {}
         setAdminName(profile.name || 'Admin')
@@ -43,14 +50,19 @@ function AdminDashboardPage() {
           setAdminAvatar(`/uploads/profilePics/${profile.profile_pic}`)
         }
       } catch (error) {
-        // Keep fallback identity in case profile request fails.
+        console.error('Error fetching admin profile:', error)
       }
     }
 
     const fetchDashboardStats = async () => {
       try {
+        setLoading(true)
         const token = getToken()
-        if (!token) return
+        if (!token) {
+          console.warn('No token found for dashboard stats')
+          setLoading(false)
+          return
+        }
 
         const response = await fetch('/api/admins/dashboard-stats', {
           headers: {
@@ -58,45 +70,35 @@ function AdminDashboardPage() {
           },
         })
 
-        const data = await response.json()
-        if (!response.ok) return
-        setStats(prevStats => prevStats.map(stat => ({
-          ...stat,
-          value: data[stat.key]?.value !== undefined ? data[stat.key].value.toLocaleString() : stat.value,
-          trend: data[stat.key]?.trend || stat.trend
-        })))
-        // capture latest active quiz when available
-        if (data.quizzes && data.quizzes.latest) {
-          setLatestActiveQuiz(data.quizzes.latest)
+        if (!response.ok) {
+          console.error('API returned non-ok status:', response.status)
+          setLoading(false)
+          return
         }
 
-        if ((data.quizzes?.value ?? 0) === 0) {
-          const quizzesResponse = await fetch('/api/quizzes?page=1&limit=1000', {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          })
-          const quizzesData = await quizzesResponse.json()
-          if (quizzesResponse.ok && Array.isArray(quizzesData.quizzes)) {
-            const activeQuizzes = quizzesData.quizzes.filter((quiz) => {
-              const statusValue = `${quiz.status_or_badge || quiz.status || ''}`.trim().toLowerCase()
-              return statusValue === 'active' || statusValue === 'published'
-            })
+        const data = await response.json()
+        console.log('Dashboard stats API response:', data)
 
-            setStats(prevStats => prevStats.map(stat => (
-              stat.key === 'quizzes'
-                ? { ...stat, value: String(activeQuizzes.length), trend: stat.trend }
-                : stat
-            )))
+        // Map API response to stats array
+        if (data.students) {
+          setStats(prevStats => prevStats.map(stat => {
+            if (stat.key === 'students') return { ...stat, value: String(data.students.value).toLocaleString() || '0', trend: data.students.trend || stat.trend }
+            if (stat.key === 'mentors') return { ...stat, value: String(data.mentors?.value || 0).toLocaleString(), trend: data.mentors?.trend || stat.trend }
+            if (stat.key === 'quizzes') return { ...stat, value: String(data.quizzes?.value || 0).toLocaleString(), trend: data.quizzes?.trend || stat.trend }
+            if (stat.key === 'ideas') return { ...stat, value: String(data.ideas?.value || 0).toLocaleString(), trend: data.ideas?.trend || stat.trend }
+            return stat
+          }))
 
-            if (activeQuizzes.length > 0) {
-              const latestQuiz = activeQuizzes.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0]
-              setLatestActiveQuiz({ _id: latestQuiz._id, title: latestQuiz.quiz_title })
-            }
+          // Capture latest active quiz if available
+          if (data.quizzes?.latest) {
+            setLatestActiveQuiz(data.quizzes.latest)
           }
         }
+
+        setLoading(false)
       } catch (error) {
-        console.error("Failed to load dashboard stats", error);
+        console.error('Failed to load dashboard stats:', error)
+        setLoading(false)
       }
     }
 
@@ -124,7 +126,7 @@ function AdminDashboardPage() {
       return
     }
     if (key === 'ideas') {
-      navigate('/admin/ideas')
+      navigate('/admin/ideas?status=Published')
     }
   }
   return (
@@ -191,7 +193,7 @@ function AdminDashboardPage() {
                   <div className="card-body">
                     <div className="d-flex justify-content-between align-items-start mb-3">
                       <div className={`admin-stat-icon ${card.tone}`}>{card.icon}</div>
-                      <span className={`admin-trend-chip ${card.trend.startsWith('+') ? 'positive' : 'negative'}`}>{card.trend}</span>
+                      {/* <span className={`admin-trend-chip ${(card.trend || '').startsWith('+') ? 'positive' : 'negative'}`}>{card.trend}</span> */}
                     </div>
                     <p className="small text-secondary mb-1">{card.label}</p>
                     <p className="h2 fw-bold mb-0">{card.value}</p>

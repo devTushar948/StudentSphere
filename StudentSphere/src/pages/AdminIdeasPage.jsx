@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { markUserLoggedOut } from '../utils/auth'
 import { deleteIdea, getIdeaCategories, getIdeasAll } from '../utils/ideaApi'
 
@@ -7,6 +7,7 @@ const DEFAULT_PAGE_LIMIT = 100
 
 function AdminIdeasPage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [ideas, setIdeas] = useState([])
   const [categories, setCategories] = useState([])
   const [searchQuery, setSearchQuery] = useState('')
@@ -35,6 +36,18 @@ function AdminIdeasPage() {
       mounted = false
     }
   }, [])
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(location.search)
+      const statusParam = params.get('status')
+      if (statusParam) {
+        setSelectedStatus(statusParam)
+      }
+    } catch (error) {
+      // Ignore malformed query strings.
+    }
+  }, [location.search])
 
   useEffect(() => {
     let mounted = true
@@ -171,7 +184,7 @@ function AdminIdeasPage() {
                 <input
                   type="search"
                   className="form-control admin-users-search"
-                  placeholder="Search ideas by title, author, or category..."
+                  placeholder="Search by name, email, or ID..."
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
                 />
@@ -253,10 +266,13 @@ function AdminIdeasPage() {
                       const categoryName = idea.category?.name || idea.category?.category_name || '—'
                       const authorName = idea.author_id?.name || 'Unknown author'
                       return (
-                        <tr key={idea._id}>
+                        <tr 
+                          key={idea._id} 
+                          onClick={() => navigate(`/ideas-hub/${idea._id}`)}
+                          style={{ cursor: 'pointer' }}
+                        >
                           <td>
                             <p className="mb-0 fw-semibold">{idea.title}</p>
-                            <p className="mb-0 small text-secondary">{idea.description}</p>
                           </td>
                           <td className="text-secondary">{authorName}</td>
                           <td><span className="admin-role-pill role-admin">{categoryName}</span></td>
@@ -265,7 +281,7 @@ function AdminIdeasPage() {
                           <td>
                             <button
                               type="button"
-                              onClick={() => handleEdit(idea)}
+                              onClick={(e) => { e.stopPropagation(); handleEdit(idea); }}
                               className="btn btn-sm admin-idea-more-btn me-2"
                               aria-label={`Edit ${idea.title}`}
                             >
@@ -273,7 +289,7 @@ function AdminIdeasPage() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleDelete(idea)}
+                              onClick={(e) => { e.stopPropagation(); handleDelete(idea); }}
                               className="btn btn-sm admin-idea-more-btn text-danger"
                               aria-label={`Delete ${idea.title}`}
                             >

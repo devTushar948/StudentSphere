@@ -43,6 +43,7 @@ import MentorProfileEditPage from "./pages/MentorProfileEditPage";
 import MentorSessionBookingPage from "./pages/MentorSessionBookingPage";
 import MentorSessionDetailsPage from "./pages/MentorSessionDetailsPage";
 import MentorSessionPaymentPage from "./pages/MentorSessionPaymentPage";
+import NotificationsPage from "./pages/NotificationsPage";
 import MessagesPage from "./pages/MessagesPage";
 import { getUserRole, isAuthenticated } from "./utils/auth";
 import "./App.css";
@@ -218,6 +219,14 @@ function App() {
           element={
             <ProtectedRoute message="Please login to view your messages.">
               <MessagesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/notifications"
+          element={
+            <ProtectedRoute message="Please login to view your notifications.">
+              <NotificationsPage />
             </ProtectedRoute>
           }
         />

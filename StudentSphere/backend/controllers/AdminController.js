@@ -363,10 +363,11 @@ export const deleteAdmin = async (req, res, next) => {
 
 export const getDashboardStats = async (req, res, next) => {
   try {
-    console.log('DEBUG getDashboardStats - invoked, mongoose conn:', (await (await import('mongoose')).connection).readyState)
-    const totalStudents = await User.countDocuments({ role: "student", status: "Active" });
-    const totalMentors = await User.countDocuments({ role: "mentor", status: "Active" });
-    // Support multiple possible status fields/values to handle legacy or inconsistent records
+    // Fetch counts from database
+    const totalStudents = await User.countDocuments({ role: "student" });
+    const totalMentors = await User.countDocuments({ role: "mentor" });
+    
+    // Find active/published quizzes
     const statusFilter = {
       $or: [
         { status_or_badge: { $regex: "^Active$", $options: "i" } },
@@ -376,29 +377,29 @@ export const getDashboardStats = async (req, res, next) => {
       ],
     }
 
-    // Use find() then measure length to avoid any unexpected countDocuments behavior
-    const matchedQuizzes = await Quiz.find(statusFilter).sort({ createdAt: -1 }).select('quiz_title');
-    const activeQuizzes = Array.isArray(matchedQuizzes) ? matchedQuizzes.length : 0;
-    const latestActiveQuiz = matchedQuizzes && matchedQuizzes.length > 0 ? matchedQuizzes[0] : null;
-    // Debugging: log the filter and sample results to help diagnose zero-count issues
-    try {
-      const samples = await Quiz.find(statusFilter).sort({ createdAt: -1 }).limit(5).select('quiz_title status status_or_badge createdAt')
-      console.log('DEBUG getDashboardStats - statusFilter:', JSON.stringify(statusFilter))
-      console.log('DEBUG getDashboardStats - matchedCount:', activeQuizzes)
-      console.log('DEBUG getDashboardStats - samples:', samples.map(s => ({ title: s.quiz_title, status: s.status, status_or_badge: s.status_or_badge, createdAt: s.createdAt })))
-    } catch (dbgErr) {
-      console.error('DEBUG getDashboardStats - failed fetching samples', dbgErr)
-    }
-    const ideasSubmitted = await Idea.countDocuments({}); 
+    const matchedQuizzes = await Quiz.find(statusFilter).sort({ createdAt: -1 }).select('quiz_title _id');
+    const activeQuizzes = matchedQuizzes.length || 0;
+    const latestActiveQuiz = matchedQuizzes.length > 0 ? matchedQuizzes[0] : null;
 
-    // We'll provide some hardcoded trends for visual richness until historical data logic is implemented
+    // Count total ideas
+    const ideasSubmitted = await Idea.countDocuments({});
+
+    // Log counts
+    console.log('📊 Dashboard Stats:', { totalStudents, totalMentors, activeQuizzes, ideasSubmitted });
+
+    // Return formatted response
     res.status(200).json({
-      students: { value: totalStudents, trend: "+5.2%" },
-      mentors: { value: totalMentors, trend: "+2.1%" },
-      quizzes: { value: activeQuizzes, trend: "+0%", latest: latestActiveQuiz ? { _id: latestActiveQuiz._id, title: latestActiveQuiz.quiz_title } : null },
-      ideas: { value: ideasSubmitted, trend: "+12.4%" }
+      students: { value: Number(totalStudents), trend: "+5.2%" },
+      mentors: { value: Number(totalMentors), trend: "+2.1%" },
+      quizzes: { 
+        value: Number(activeQuizzes), 
+        trend: "+0%", 
+        latest: latestActiveQuiz ? { _id: latestActiveQuiz._id, title: latestActiveQuiz.quiz_title } : null 
+      },
+      ideas: { value: Number(ideasSubmitted), trend: "+12.4%" }
     });
   } catch (error) {
+    console.error('Error in getDashboardStats:', error);
     next(error);
   }
 };

@@ -3,12 +3,7 @@ import { NavLink, useNavigate, useParams } from 'react-router-dom'
 import Header from '../components/layout/Header'
 import Footer from '../components/layout/Footer'
 import { isAuthenticated } from '../utils/auth'
-
-const topPerformers = [
-  { name: 'Alex Rivera', score: '12,450 XP' },
-  { name: 'Sarah Chen', score: '11,200 XP' },
-  { name: 'Marcus Smith', score: '9,830 XP' },
-]
+import { getLeaderboardByQuiz } from '../utils/leaderboardApi'
 
 function formatCategoryFromSlug(slug) {
   return slug
@@ -20,6 +15,10 @@ function formatCategoryFromSlug(slug) {
 // Extract topic name from quiz title (e.g., "Data Structures - Easy" => "Data Structures")
 function extractTopicFromQuizTitle(title) {
   return title.split(' - ')[0]
+}
+
+function formatLeaderboardScore(score) {
+  return `${Number(score || 0).toLocaleString()} PTS`
 }
 
 function QuizCategoryPage() {
@@ -40,6 +39,7 @@ function QuizCategoryPage() {
   const [sortBy, setSortBy] = useState('newest')
   const [allTopics, setAllTopics] = useState([])
   const [filteredQuizzes, setFilteredQuizzes] = useState([])
+  const [categoryTopPerformers, setCategoryTopPerformers] = useState([])
 
   const isNoData = useMemo(() => !loading && selectedCategory.quizzes.length === 0, [loading, selectedCategory.quizzes.length])
 
@@ -204,6 +204,60 @@ function QuizCategoryPage() {
     }
   }, [categorySlug])
 
+  useEffect(() => {
+    let cancelled = false
+
+    const fetchCategoryTopPerformers = async () => {
+      if (selectedCategory.quizzes.length === 0) {
+        setCategoryTopPerformers([])
+        return
+      }
+
+      try {
+        const leaderboardResponses = await Promise.all(
+          selectedCategory.quizzes.map((quiz) => getLeaderboardByQuiz(quiz.id, 1, 1000))
+        )
+
+        const userMap = new Map()
+
+        leaderboardResponses.forEach((response) => {
+          (response?.leaderboard || []).forEach((entry) => {
+            const userKey = String(entry.user_id?._id || entry.user_id?.id || entry.user_id)
+            const current = userMap.get(userKey) || {
+              name: entry.user_id?.name || 'Student',
+              score: 0,
+            }
+
+            current.score += Number(entry.score || 0)
+            userMap.set(userKey, current)
+          })
+        })
+
+        const performers = Array.from(userMap.values())
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 3)
+          .map((entry) => ({
+            name: entry.name,
+            score: formatLeaderboardScore(entry.score),
+          }))
+
+        if (!cancelled) {
+          setCategoryTopPerformers(performers)
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setCategoryTopPerformers([])
+        }
+      }
+    }
+
+    fetchCategoryTopPerformers()
+
+    return () => {
+      cancelled = true
+    }
+  }, [selectedCategory.quizzes])
+
   const handleStartQuiz = (event) => {
     if (isAuthenticated()) {
       return
@@ -224,7 +278,7 @@ function QuizCategoryPage() {
 
   return (
     <div className="quiz-category-page bg-body-tertiary">
-      <Header variant="main" showSearch searchPlaceholder="Search quizzes..." />
+      <Header variant="main" />
 
       <section className="py-4 py-md-5">
         <div className="container">
@@ -310,7 +364,7 @@ function QuizCategoryPage() {
                 <div className="card-body p-3">
                   <h3 className="h6 fw-bold mb-3">Top Performers</h3>
                   <div className="d-grid gap-2">
-                    {topPerformers.map((performer) => (
+                    {categoryTopPerformers.map((performer) => (
                       <div className="d-flex align-items-center justify-content-between" key={performer.name}>
                         <div>
                           <p className="mb-0 small fw-semibold">{performer.name}</p>
