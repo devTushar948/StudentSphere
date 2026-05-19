@@ -9,14 +9,13 @@ const leaderboardSchema = new mongoose.Schema(
     },
     user_id: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "Student",
+      ref: "User",
       required: true,
     },
     score: {
       type: Number,
       required: true,
       min: 0,
-      max: 100,
     },
     badge: {
       type: String,

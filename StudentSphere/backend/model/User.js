@@ -20,6 +20,22 @@ const userSchema = new mongoose.Schema(
       required: true,
       minlength: 8,
     },
+    // OTP for password reset
+    passwordResetOtp: {
+      type: String,
+      default: null,
+      select: false,
+    },
+    passwordResetOtpExpires: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+    passwordResetOtpAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
     phone_no: {
       type: String,
       required: true,
@@ -127,6 +143,18 @@ const userSchema = new mongoose.Schema(
       standard_session_1h: { type: Number, default: null },
       monthly_retainer: { type: Number, default: null },
     },
+    followers: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
+    following: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
     bio: {
       type: String,
       maxlength: 500,

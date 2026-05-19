@@ -41,6 +41,24 @@ const quizSchema = new mongoose.Schema(
       min: 0,
       max: 100,
     },
+    total_attempts: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    visibility: {
+      type: String,
+      enum: ["Public", "Private"],
+      default: "Public",
+    },
+    randomize: {
+      type: Boolean,
+      default: false,
+    },
+    showAnswers: {
+      type: Boolean,
+      default: false,
+    },
   },
   { timestamps: true }
 );

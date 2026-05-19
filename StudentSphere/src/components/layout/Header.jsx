@@ -1,5 +1,8 @@
+import { useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { getUserRole, isAuthenticated } from "../../utils/auth";
+import { getMyNotifications, markNotificationRead } from "../../utils/notificationApi";
+import { respondFollowRequest } from "../../utils/followApi";
 
 const navLinks = [
   { to: "/home", label: "Home" },
@@ -13,6 +16,8 @@ function Header({
   variant = "main",
   showSearch = false,
   searchPlaceholder = "Search...",
+  searchValue = "",
+  onSearch,
   showRegister = true,
 }) {
   const userIsAuthenticated = isAuthenticated();
@@ -23,6 +28,116 @@ function Header({
       : userRole === "mentor"
         ? "/mentor/me"
         : "/profile";
+  const [notifications, setNotifications] = useState([]);
+  const [notificationOpen, setNotificationOpen] = useState(false);
+  const [notificationLoading, setNotificationLoading] = useState(false);
+  const [respondingRequestId, setRespondingRequestId] = useState("");
+  const notificationMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!userIsAuthenticated) {
+      return;
+    }
+
+    const loadNotifications = async () => {
+      try {
+        setNotificationLoading(true);
+        const response = await getMyNotifications();
+        setNotifications(response.data || []);
+      } catch (error) {
+        setNotifications([]);
+      } finally {
+        setNotificationLoading(false);
+      }
+    };
+
+    loadNotifications();
+  }, [userIsAuthenticated]);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (notificationMenuRef.current && !notificationMenuRef.current.contains(event.target)) {
+        setNotificationOpen(false);
+      }
+    };
+
+    if (notificationOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [notificationOpen]);
+
+  const handleToggleNotifications = async () => {
+    if (!userIsAuthenticated) {
+      return;
+    }
+
+    setNotificationOpen((current) => !current);
+
+    if (notifications.length === 0 && !notificationLoading) {
+      try {
+        setNotificationLoading(true);
+        const response = await getMyNotifications();
+        setNotifications(response.data || []);
+      } catch (error) {
+        setNotifications([]);
+      } finally {
+        setNotificationLoading(false);
+      }
+    }
+  };
+
+  const handleNotificationClick = async (notification) => {
+    try {
+      await markNotificationRead(notification._id);
+      setNotifications((current) =>
+        current.map((item) =>
+          item._id === notification._id ? { ...item, is_read: true } : item,
+        ),
+      );
+    } catch (error) {
+      // Ignore read-state failures to keep the dropdown usable.
+    }
+
+    if (notification.link) {
+      window.location.href = notification.link;
+    }
+  };
+
+  const handleAcceptFollowRequest = async (event, notification) => {
+    event.preventDefault();
+    event.stopPropagation();
+
+    const requestId = notification?.payload?.requestId;
+    if (!requestId) {
+      return;
+    }
+
+    try {
+      setRespondingRequestId(requestId);
+      await respondFollowRequest(requestId, "accept");
+      await markNotificationRead(notification._id);
+      setNotifications((current) =>
+        current.map((item) =>
+          item._id === notification._id
+            ? {
+                ...item,
+                is_read: true,
+                payload: {
+                  ...(item.payload || {}),
+                  status: "accepted",
+                },
+              }
+            : item,
+        ),
+      );
+    } catch (error) {
+      // Keep dropdown stable on request failure.
+    } finally {
+      setRespondingRequestId("");
+    }
+  };
 
   if (variant === "auth") {
     return (
@@ -140,7 +255,7 @@ function Header({
                 <NavLink
                   to={item.to}
                   className={({ isActive }) =>
-                    `nav-link px-1 px-lg-2 small fw-medium ${isActive ? "active text-primary fw-semibold" : "text-secondary"}`
+                    `nav-link px-1 px-lg-2 fs-5 fw-medium ${isActive ? "active text-primary fw-semibold" : "text-secondary"}`
                   }
                 >
                   {item.label}
@@ -150,21 +265,69 @@ function Header({
           </ul>
 
           <div className="d-flex align-items-center gap-2">
-            {showSearch && (
-              <input
-                type="search"
-                className="form-control form-control-sm header-search"
-                placeholder={searchPlaceholder}
-                aria-label={searchPlaceholder}
-              />
+            {userIsAuthenticated && (
+              <div className="position-relative" ref={notificationMenuRef}>
+                <button
+                  type="button"
+                  className="btn btn-sm icon-btn"
+                  aria-label="Notifications"
+                  onClick={handleToggleNotifications}
+                >
+                  🔔
+                </button>
+                {notificationOpen && (
+                  <div
+                    className="position-absolute end-0 mt-2 bg-white border rounded-3 shadow-sm p-2"
+                    style={{ width: "320px", zIndex: 1050, maxHeight: "360px", overflowY: "auto" }}
+                  >
+                    <div className="d-flex align-items-center justify-content-between px-1 pb-2 border-bottom">
+                      <span className="fw-semibold small">Notifications</span>
+                      <span className="small text-secondary">{notifications.length}</span>
+                    </div>
+                    <div className="pt-2 d-grid gap-2">
+                      {notifications.length === 0 ? (
+                        <div className="text-secondary small px-1 py-2">No notifications yet.</div>
+                      ) : (
+                        notifications.map((notification) => (
+                          <div
+                            key={notification._id}
+                            role="button"
+                            tabIndex={0}
+                            className="text-start btn btn-light border-0 px-2 py-2 rounded-2 w-100"
+                            onClick={() => handleNotificationClick(notification)}
+                            onKeyDown={(event) => {
+                              if (event.key === "Enter") {
+                                handleNotificationClick(notification);
+                              }
+                            }}
+                          >
+                            <div className="fw-semibold small mb-1">{notification.title}</div>
+                            <div className="small text-secondary">{notification.message}</div>
+                            {notification?.payload?.action === "follow_request" && notification?.payload?.status === "pending" && (
+                              <div className="mt-2 d-flex justify-content-end">
+                                <button
+                                  type="button"
+                                  className="btn btn-primary btn-sm"
+                                  onClick={(event) => handleAcceptFollowRequest(event, notification)}
+                                  disabled={respondingRequestId === notification?.payload?.requestId}
+                                >
+                                  {respondingRequestId === notification?.payload?.requestId ? "Accepting..." : "Accept"}
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        ))
+                      )}
+                    </div>
+                    <div className="pt-2 border-top mt-2 text-center">
+                      <NavLink to="/notifications" className="small text-decoration-none">
+                        View all notifications
+                      </NavLink>
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
-            <button
-              type="button"
-              className="btn btn-sm icon-btn"
-              aria-label="Notifications"
-            >
-              🔔
-            </button>
             <NavLink
               to="/messages"
               className="btn btn-sm icon-btn d-inline-flex align-items-center justify-content-center"

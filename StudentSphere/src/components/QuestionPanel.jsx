@@ -9,10 +9,11 @@ function QuestionPanel({
   onToggleFlag,
   isFlagged,
   isLastQuestion,
+  quizTitle,
 }) {
   return (
     <section className="quiz-content p-3 p-md-4 p-lg-5">
-      <span className="badge rounded-pill badge-bg text-uppercase mb-3">Programming Level 1</span>
+      <span className="badge rounded-pill badge-bg text-uppercase mb-3">{quizTitle || 'Quiz Session'}</span>
 
       <p className="small text-secondary mb-2">Question {questionNumber} of {totalQuestions}</p>
 
@@ -30,10 +31,6 @@ function QuestionPanel({
             <span className="fw-semibold option-text">{option.label}</span>
           </button>
         ))}
-      </div>
-
-      <div className="chart-placeholder border rounded-4 mb-4 d-flex align-items-center justify-content-center text-secondary small text-uppercase">
-        {question.hint}
       </div>
 
       <div className="action-footer border-top pt-4 d-flex flex-column flex-md-row gap-3 justify-content-between align-items-md-center">

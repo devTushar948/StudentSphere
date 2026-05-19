@@ -206,6 +206,7 @@ function LoginPage() {
               </label>
               <NavLink
                 to="/forgot-password"
+                state={{ email: values.email }}
                 className="btn btn-link p-0 small text-decoration-none fw-semibold"
               >
                 Forgot Password?
@@ -219,21 +220,6 @@ function LoginPage() {
             <button type="submit" className="btn login-submit-btn">
               Sign In →
             </button>
-
-            <p className="login-divider mb-0">Or continue with</p>
-
-            <div className="row g-2">
-              <div className="col-6">
-                <button type="button" className="btn login-social-btn w-100">
-                  Google
-                </button>
-              </div>
-              <div className="col-6">
-                <button type="button" className="btn login-social-btn w-100">
-                  Apple
-                </button>
-              </div>
-            </div>
           </form>
 
           <div className="small text-secondary mt-4 mb-2">

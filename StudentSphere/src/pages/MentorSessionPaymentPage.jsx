@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { NavLink, useLocation, useNavigate, useParams } from "react-router-dom";
-import { rules, useFormValidation } from "../validation/formValidation";
+import { useFormValidation } from "../validation/formValidation";
 import Header from "../components/layout/Header";
 import Footer from "../components/layout/Footer";
+import { createPaymentOrder, verifyPayment } from "../utils/paymentApi";
 
 const fallbackMentor = {
   name: "Dr. Aris Thorne",
@@ -30,6 +31,15 @@ function MentorSessionPaymentPage() {
     ...fallbackMentor,
     name: formatSlugName(mentorSlug) || fallbackMentor.name,
   };
+  const sessionFee = Number(
+    location.state?.sessionDetails?.sessionFee ?? mentor?.sessionFee ?? 50,
+  );
+
+  // Generate unique ID if sessionId not provided
+  const [uniqueSessionId] = useState(
+    () => location.state?.sessionId || `temp_session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+  );
+  const sessionId = uniqueSessionId;
 
   const bookingSelection = location.state?.bookingSelection || {
     day: 24,
@@ -43,59 +53,12 @@ function MentorSessionPaymentPage() {
     tool: "Google Meet",
     attachmentName: "",
     durationMinutes: 60,
-    sessionFee: 50,
+    sessionFee,
   };
 
-  const [paymentMethod, setPaymentMethod] = useState("card");
-
-  const cardValidationRules = {
-    cardholderName: [
-      rules.required("Cardholder name is required"),
-      rules.alphabetic(),
-      rules.minLength(3),
-      rules.maxLength(50),
-    ],
-    cardNumber: [
-      rules.required("Card number is required"),
-      rules.numeric(),
-      rules.minLength(16, "Card number must be 16 digits"),
-      rules.maxLength(16, "Card number must be 16 digits"),
-    ],
-    expiryDate: [
-      rules.required("Expiry date is required"),
-      rules.minLength(5, "Expiry date must be MM/YY format"),
-    ],
-    cvv: [
-      rules.required("CVV is required"),
-      rules.numeric(),
-      rules.minLength(3, "CVV must be 3 digits"),
-      rules.maxLength(4, "CVV must be maximum 4 digits"),
-    ],
+  const initialValues = {
+    paypalEmail: "",
   };
-
-  const paypalValidationRules = {
-    paypalEmail: [rules.required("PayPal email is required"), rules.email()],
-  };
-
-  const validationRules =
-    paymentMethod === "card" ? cardValidationRules : paypalValidationRules;
-
-  const initialValues =
-    paymentMethod === "card"
-      ? {
-          cardholderName: "",
-          cardNumber: "",
-          expiryDate: "",
-          cvv: "",
-          paypalEmail: "",
-        }
-      : {
-          cardholderName: "",
-          cardNumber: "",
-          expiryDate: "",
-          cvv: "",
-          paypalEmail: "",
-        };
 
   const {
     values,
@@ -106,18 +69,75 @@ function MentorSessionPaymentPage() {
     getInputClass,
   } = useFormValidation({
     initialValues,
-    validationRules,
-    onSubmit: (formValues) => {
+    validationRules: {},
+    onSubmit: async () => {
       setSubmitMessage("");
       setSubmitError("");
       try {
-        console.log("Payment submitted:", formValues);
-        setSubmitMessage(
-          "Session confirmed successfully. You will receive a confirmation email shortly.",
-        );
-        setTimeout(() => {
-          navigate("/mentor");
-        }, 1500);
+        if (!window.Razorpay) {
+          throw new Error("Razorpay checkout is not available. Please reload the page and try again.");
+        }
+
+        if (!totalAmount || totalAmount <= 0) {
+          throw new Error("Invalid payment amount. Please try again.");
+        }
+
+        const orderResponse = await createPaymentOrder({
+          amount: totalAmount,
+          sessionId: sessionId || undefined,
+        });
+
+        const { order, keyId } = orderResponse;
+
+        const options = {
+          key: keyId,
+          amount: order.amount,
+          currency: order.currency,
+          name: "StudentSphere",
+          description: "Mentor session payment",
+          order_id: order.id,
+          handler: async (response) => {
+            try {
+              await verifyPayment({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+                sessionId,
+              });
+
+              setSubmitMessage(
+                "Payment successful. Your session has been confirmed.",
+              );
+
+              setTimeout(() => {
+                navigate("/mentor");
+              }, 1500);
+            } catch (verifyError) {
+              setSubmitError(
+                verifyError.message || "Payment verification failed",
+              );
+            }
+          },
+          prefill: {
+            name: mentor.name,
+          },
+          theme: {
+            color: "#0d6efd",
+          },
+          modal: {
+            ondismiss: () => {
+              setSubmitError("Payment was cancelled.");
+            },
+          },
+        };
+
+        const razorpayInstance = new window.Razorpay(options);
+        razorpayInstance.on("payment.failed", (response) => {
+          setSubmitError(
+            response?.error?.description || "Payment failed. Please try again.",
+          );
+        });
+        razorpayInstance.open();
       } catch (error) {
         setSubmitError(error.message || "Failed to process payment");
       }
@@ -125,11 +145,11 @@ function MentorSessionPaymentPage() {
   });
 
   const serviceFee = useMemo(
-    () => Number((sessionDetails.sessionFee * 0.05).toFixed(2)),
+    () => Number((Number(sessionDetails.sessionFee) * 0.05).toFixed(2)),
     [sessionDetails.sessionFee],
   );
   const totalAmount = useMemo(
-    () => Number((sessionDetails.sessionFee + serviceFee).toFixed(2)),
+    () => Number((Number(sessionDetails.sessionFee) + serviceFee).toFixed(2)),
     [sessionDetails.sessionFee, serviceFee],
   );
 
@@ -171,9 +191,12 @@ function MentorSessionPaymentPage() {
                   </p>
                   <div className="d-flex align-items-center gap-2 mb-3">
                     <img
-                      src={mentor.image}
+                      src={mentor.image || fallbackMentor.image}
                       alt={mentor.name}
                       className="payment-mentor-avatar"
+                      onError={(e) => {
+                        e.target.src = fallbackMentor.image;
+                      }}
                     />
                     <div>
                       <p className="fw-semibold mb-0">{mentor.name}</p>
@@ -196,38 +219,19 @@ function MentorSessionPaymentPage() {
                       </p>
                     </div>
                     <div className="col-6 col-md-3">
-                      <p className="small text-secondary mb-1">Duration</p>
+                      <p className="small text-secondary mb-1">Session Type</p>
                       <p className="fw-semibold mb-0">
-                        {sessionDetails.durationMinutes} Minutes
+                        {sessionDetails.sessionTypeLabel || 'Standard Session'}
                       </p>
                     </div>
                     <div className="col-6 col-md-3">
                       <p className="small text-secondary mb-1">Price</p>
                       <p className="fw-semibold mb-0">
-                        ${sessionDetails.sessionFee.toFixed(2)}
+                        ₹{sessionDetails.sessionFee.toFixed(2)}
                       </p>
                     </div>
                   </div>
                 </div>
-              </div>
-
-              <h2 className="h4 fw-bold mb-3">Payment Method</h2>
-
-              <div className="d-flex gap-2 mb-3">
-                <button
-                  type="button"
-                  className={`btn payment-method-btn ${paymentMethod === "card" ? "active" : ""}`}
-                  onClick={() => setPaymentMethod("card")}
-                >
-                  Card
-                </button>
-                <button
-                  type="button"
-                  className={`btn payment-method-btn ${paymentMethod === "paypal" ? "active" : ""}`}
-                  onClick={() => setPaymentMethod("paypal")}
-                >
-                  PayPal
-                </button>
               </div>
 
               {submitError && (
@@ -236,136 +240,39 @@ function MentorSessionPaymentPage() {
 
               <div className="card border-0 shadow-sm payment-form-card">
                 <div className="card-body p-3 p-md-4">
-                  {paymentMethod === "card" ? (
-                    <form
-                      className="row g-3"
-                      onSubmit={handleSubmit}
-                      noValidate
-                    >
-                      <div className="col-12">
-                        <label className="form-label payment-label">
-                          Cardholder Name
-                        </label>
-                        <input
-                          name="cardholderName"
-                          className={getInputClass(
-                            "cardholderName",
-                            "form-control payment-input",
-                          )}
-                          placeholder="John Doe"
-                          value={values.cardholderName}
-                          onChange={handleChange}
-                          onBlur={handleBlur}
-                        />
-                        {errors.cardholderName && (
-                          <div className="invalid-feedback d-block small">
-                            {errors.cardholderName}
-                          </div>
+                  <form
+                    className="row g-3"
+                    onSubmit={handleSubmit}
+                    noValidate
+                  >
+                    <div className="col-12">
+                      <label className="form-label payment-label">
+                        PayPal Email
+                      </label>
+                      <input
+                        name="paypalEmail"
+                        className={getInputClass(
+                          "paypalEmail",
+                          "form-control payment-input",
                         )}
-                      </div>
-                      <div className="col-12">
-                        <label className="form-label payment-label">
-                          Card Number
-                        </label>
-                        <input
-                          name="cardNumber"
-                          className={getInputClass(
-                            "cardNumber",
-                            "form-control payment-input",
-                          )}
-                          placeholder="0000 0000 0000 0000"
-                          value={values.cardNumber}
-                          onChange={handleChange}
-                          onBlur={handleBlur}
-                        />
-                        {errors.cardNumber && (
-                          <div className="invalid-feedback d-block small">
-                            {errors.cardNumber}
-                          </div>
-                        )}
-                      </div>
-                      <div className="col-6">
-                        <label className="form-label payment-label">
-                          Expiry Date
-                        </label>
-                        <input
-                          name="expiryDate"
-                          className={getInputClass(
-                            "expiryDate",
-                            "form-control payment-input",
-                          )}
-                          placeholder="MM / YY"
-                          value={values.expiryDate}
-                          onChange={handleChange}
-                          onBlur={handleBlur}
-                        />
-                        {errors.expiryDate && (
-                          <div className="invalid-feedback d-block small">
-                            {errors.expiryDate}
-                          </div>
-                        )}
-                      </div>
-                      <div className="col-6">
-                        <label className="form-label payment-label">CVV</label>
-                        <input
-                          name="cvv"
-                          className={getInputClass(
-                            "cvv",
-                            "form-control payment-input",
-                          )}
-                          placeholder="•••"
-                          value={values.cvv}
-                          onChange={handleChange}
-                          onBlur={handleBlur}
-                        />
-                        {errors.cvv && (
-                          <div className="invalid-feedback d-block small">
-                            {errors.cvv}
-                          </div>
-                        )}
-                      </div>
+                        placeholder="you@example.com"
+                        value={values.paypalEmail}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                      />
+                      {errors.paypalEmail && (
+                        <div className="invalid-feedback d-block small">
+                          {errors.paypalEmail}
+                        </div>
+                      )}
+                    </div>
 
-                      <div className="col-12 mt-3">
-                        <button type="submit" className="btn btn-primary w-100">
-                          Confirm Payment
-                        </button>
-                      </div>
-                    </form>
-                  ) : (
-                    <form
-                      className="row g-3"
-                      onSubmit={handleSubmit}
-                      noValidate
-                    >
-                      <div className="col-12">
-                        <label className="form-label payment-label">
-                          PayPal Email
-                        </label>
-                        <input
-                          name="paypalEmail"
-                          className={getInputClass(
-                            "paypalEmail",
-                            "form-control payment-input",
-                          )}
-                          placeholder="you@example.com"
-                          value={values.paypalEmail}
-                          onChange={handleChange}
-                          onBlur={handleBlur}
-                        />
-                        {errors.paypalEmail && (
-                          <div className="invalid-feedback d-block small">
-                            {errors.paypalEmail}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="col-12 mt-3">
-                        <button type="submit" className="btn btn-primary w-100">
-                          Continue to PayPal
-                        </button>
-                      </div>
-                    </form>
-                  )}
+                    <div className="col-12 mt-3">
+                      <button type="submit" className="btn btn-primary w-100">
+                        Continue to PayPal
+                      </button>
+                    </div>
+                  </form>
                 </div>
               </div>
             </div>
@@ -377,17 +284,17 @@ function MentorSessionPaymentPage() {
 
                   <div className="d-flex justify-content-between small mb-2">
                     <span className="text-secondary">Session Fee</span>
-                    <strong>${sessionDetails.sessionFee.toFixed(2)}</strong>
+                    <strong>₹{sessionDetails.sessionFee.toFixed(2)}</strong>
                   </div>
                   <div className="d-flex justify-content-between small mb-3">
                     <span className="text-secondary">Service Fee</span>
-                    <strong>${serviceFee.toFixed(2)}</strong>
+                    <strong>₹{serviceFee.toFixed(2)}</strong>
                   </div>
 
                   <div className="d-flex justify-content-between align-items-center payment-total-row mb-3 pt-3 border-top">
                     <span className="fw-semibold">Total Amount</span>
                     <strong className="payment-total-amount">
-                      ${totalAmount.toFixed(2)}
+                      ₹{totalAmount.toFixed(2)}
                     </strong>
                   </div>
 

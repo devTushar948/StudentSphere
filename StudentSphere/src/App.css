@@ -1321,6 +1321,21 @@
   box-shadow: 0 10px 20px rgba(79, 70, 216, 0.32);
 }
 
+.booking-day-btn.booked {
+  background: #f5f5f5;
+  color: #999;
+  cursor: not-allowed !important;
+  opacity: 0.6;
+  position: relative;
+}
+
+.booking-day-btn.booked small {
+  display: block;
+  font-size: 1.2rem;
+  margin-top: -8px;
+  color: #e74c3c;
+}
+
 .booking-time-btn {
   min-width: 84px;
   border-radius: 10px;
@@ -1672,6 +1687,9 @@
   align-items: center;
   gap: 0.6rem;
   padding: 0.15rem 0.4rem;
+  color: inherit;
+  text-decoration: none;
+  width: fit-content;
 }
 
 .admin-brand-title {
@@ -1682,6 +1700,19 @@
 .admin-brand-subtitle {
   font-size: 0.72rem;
   color: #73819b;
+}
+
+/* Sidebar: make the Quiz Questions header button visually aligned and tappable */
+.admin-edit-card .card-body > .d-flex.justify-content-between > .btn-link {
+  padding: 0.25rem 0.5rem;
+  border-radius: 8px;
+  color: #33517a;
+  background: transparent;
+  line-height: 1;
+}
+.admin-edit-card .card-body > .d-flex.justify-content-between > .btn-link:hover {
+  background: #f4f6fb;
+  color: #1f3b6a;
 }
 
 .admin-nav {
@@ -1711,6 +1742,8 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  color: inherit;
+  text-decoration: none;
 }
 
 .admin-user-avatar {
@@ -1742,6 +1775,38 @@
   border: 1px solid #dee3f0;
 }
 
+.admin-search-field {
+  position: relative;
+  flex: 1;
+  min-width: 260px;
+  max-width: 420px;
+}
+
+.admin-filter-search-field {
+  max-width: none;
+}
+
+.admin-search-field .admin-search,
+.admin-search-field .admin-users-search {
+  width: 100%;
+  padding-left: 2.35rem;
+}
+
+.admin-search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  fill: none;
+  stroke: #758199;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
 .admin-icon-btn {
   width: 36px;
   height: 36px;
@@ -1752,6 +1817,12 @@
 
 .admin-content {
   background: #f6f7fb;
+}
+
+.admin-edit-quiz-content {
+  max-width: 980px;
+  width: 100%;
+  margin: 0 auto;
 }
 
 .admin-stat-card {
@@ -2190,6 +2261,27 @@
   align-items: center;
   gap: 0.25rem;
   min-height: 42px;
+}
+
+.admin-option-answer-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.admin-option-radio {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-left: 0.25rem;
+  flex: 0 0 28px;
+}
+
+.admin-option-radio .form-check-input {
+  margin: 0;
 }
 
 .admin-option-box span {
@@ -3285,4 +3377,89 @@
   .messages-thread {
     min-height: 360px;
   }
+}
+
+/* Status Toggle Button */
+.status-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 999px;
+  padding: 0.4rem 1rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  border: 1px solid;
+  transition: all 0.25s ease;
+  cursor: pointer;
+}
+
+.status-toggle-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.status-toggle-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  display: inline-block;
+  flex-shrink: 0;
+  transition: background 0.25s ease;
+}
+
+.status-toggle-btn.status-active {
+  background: #e7f8ee;
+  color: #2aa062;
+  border-color: #bde8cb;
+}
+
+.status-toggle-btn.status-active .status-toggle-dot {
+  background: #2aa062;
+}
+
+.status-toggle-btn.status-active:hover:not(:disabled) {
+  background: #d4f1df;
+  border-color: #a0dbb3;
+}
+
+.status-toggle-btn.status-inactive {
+  background: #fff0f1;
+  color: #d44755;
+  border-color: #f1c2c8;
+}
+
+.status-toggle-btn.status-inactive .status-toggle-dot {
+  background: #d44755;
+}
+
+.status-toggle-btn.status-inactive:hover:not(:disabled) {
+  background: #ffe3e5;
+  border-color: #e5a5ae;
+}
+
+/* Ideas Hub card tuning: wider 3-up cards with compact content and hero image */
+.ih-card {
+  overflow: hidden;
+}
+
+.ih-card-hero-wrap {
+  height: 132px;
+  background: #eceff7;
+}
+
+.ih-card-hero {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ih-title {
+  font-size: 1.22rem;
+  line-height: 1.24;
+}
+
+.ih-description {
+  min-height: 52px;
 }

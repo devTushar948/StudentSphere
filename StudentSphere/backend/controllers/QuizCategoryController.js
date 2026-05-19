@@ -8,7 +8,7 @@ const DEFAULT_QUIZ_CATEGORIES = [
     slug: "programming",
     icon: "▹",
     tone: "cat-blue",
-    quizzes_label: "120 QUIZZES",
+    quizzes_label: "1 QUIZ",
     display_order: 1,
     description: "Master Python, Java, C++, and modern web technologies.",
   },
@@ -17,7 +17,7 @@ const DEFAULT_QUIZ_CATEGORIES = [
     slug: "mathematics",
     icon: "Σ",
     tone: "cat-orange",
-    quizzes_label: "85 QUIZZES",
+    quizzes_label: "1 QUIZ",
     display_order: 2,
     description: "From Calculus to Linear Algebra, test your logic and numbers.",
   },
@@ -26,7 +26,7 @@ const DEFAULT_QUIZ_CATEGORIES = [
     slug: "science",
     icon: "⚗",
     tone: "cat-green",
-    quizzes_label: "150 QUIZZES",
+    quizzes_label: "1 QUIZ",
     display_order: 3,
     description: "Physics, Chemistry, and Biology essentials for advanced students.",
   },
@@ -35,7 +35,7 @@ const DEFAULT_QUIZ_CATEGORIES = [
     slug: "technology",
     icon: "⌘",
     tone: "cat-violet",
-    quizzes_label: "95 QUIZZES",
+    quizzes_label: "1 QUIZ",
     display_order: 4,
     description: "Stay updated with AI, Blockchain, and the latest hardware.",
   },
@@ -44,7 +44,7 @@ const DEFAULT_QUIZ_CATEGORIES = [
     slug: "current-affairs",
     icon: "◍",
     tone: "cat-red",
-    quizzes_label: "60 QUIZZES",
+    quizzes_label: "1 QUIZ",
     display_order: 5,
     description: "Global news, politics, and socio-economic updates.",
   },
@@ -53,7 +53,7 @@ const DEFAULT_QUIZ_CATEGORIES = [
     slug: "literature",
     icon: "✦",
     tone: "cat-indigo",
-    quizzes_label: "45 QUIZZES",
+    quizzes_label: "1 QUIZ",
     display_order: 6,
     description: "Classic works, modern novels, and linguistics analysis.",
   },
@@ -62,7 +62,7 @@ const DEFAULT_QUIZ_CATEGORIES = [
     slug: "economics",
     icon: "⚖",
     tone: "cat-yellow",
-    quizzes_label: "72 QUIZZES",
+    quizzes_label: "1 QUIZ",
     display_order: 7,
     description: "Macro and micro theories, global markets, and fiscal policy.",
   },
@@ -71,308 +71,491 @@ const DEFAULT_QUIZ_CATEGORIES = [
     slug: "history-of-art",
     icon: "◌",
     tone: "cat-pink",
-    quizzes_label: "38 QUIZZES",
+    quizzes_label: "1 QUIZ",
     display_order: 8,
     description: "Periods, movements, and key figures that shaped visual culture.",
   },
 ];
 
-// Quiz Topics and Questions Data Structure
-const QUIZ_TOPICS_DATA = {
-  programming: [
-    {
-      title: "Data Structures",
-      description: "Master arrays, linked lists, stacks, queues, and trees.",
-      icon: "[]",
-    },
-    {
-      title: "Algorithms",
-      description: "Sorting, searching, and dynamic programming techniques.",
-      icon: "→",
-    },
-    {
-      title: "Object-Oriented Programming",
-      description: "Classes, inheritance, polymorphism, and design patterns.",
-      icon: "◇",
-    },
-    {
-      title: "Web Development",
-      description: "HTML, CSS, JavaScript, and modern web frameworks.",
-      icon: "⌘",
-    },
-    {
-      title: "Database Management",
-      description: "SQL, NoSQL, and database optimization strategies.",
-      icon: "⊙",
-    },
-  ],
-  mathematics: [
-    {
-      title: "Calculus",
-      description: "Limits, derivatives, integrals, and applications.",
-      icon: "∫",
-    },
-    {
-      title: "Linear Algebra",
-      description: "Vectors, matrices, eigenvalues, and transformations.",
-      icon: "A·B",
-    },
-    {
-      title: "Probability & Statistics",
-      description: "Distributions, hypothesis testing, and data analysis.",
-      icon: "Ω",
-    },
-    {
-      title: "Number Theory",
-      description: "Prime numbers, modular arithmetic, and cryptography.",
-      icon: "ℕ",
-    },
-    {
-      title: "Geometry",
-      description: "Shapes, angles, trigonometry, and coordinate geometry.",
-      icon: "△",
-    },
-  ],
-  science: [
-    {
-      title: "Physics Fundamentals",
-      description: "Mechanics, thermodynamics, and wave phenomena.",
-      icon: "⚡",
-    },
-    {
-      title: "Chemistry Basics",
-      description: "Atoms, molecules, reactions, and periodic table.",
-      icon: "⚗",
-    },
-    {
-      title: "Biology Essentials",
-      description: "Cell structure, genetics, evolution, and ecosystems.",
-      icon: "🧬",
-    },
-    {
-      title: "Organic Chemistry",
-      description: "Hydrocarbons, reactions, and synthetic pathways.",
-      icon: "◐",
-    },
-    {
-      title: "Environmental Science",
-      description: "Ecology, sustainability, and climate change.",
-      icon: "◉",
-    },
-  ],
-  technology: [
-    {
-      title: "Artificial Intelligence",
-      description: "Machine learning, neural networks, and deep learning.",
-      icon: "⚙",
-    },
-    {
-      title: "Blockchain & Cryptography",
-      description: "Consensus mechanisms, smart contracts, and security.",
-      icon: "◈",
-    },
-    {
-      title: "Cloud Computing",
-      description: "AWS, Azure, infrastructure, and deployment.",
-      icon: "☁",
-    },
-    {
-      title: "Internet of Things",
-      description: "Sensors, IoT protocols, and connected devices.",
-      icon: "◎",
-    },
-    {
-      title: "Cybersecurity",
-      description: "Threats, vulnerabilities, encryption, and defense.",
-      icon: "🔒",
-    },
-  ],
-  "current-affairs": [
-    {
-      title: "Global Politics",
-      description: "International relations, diplomacy, and governance.",
-      icon: "🌍",
-    },
-    {
-      title: "Economic News",
-      description: "Markets, trade, inflation, and fiscal policies.",
-      icon: "💰",
-    },
-    {
-      title: "Technology Trends",
-      description: "Innovation news, startups, and tech companies.",
-      icon: "📱",
-    },
-    {
-      title: "Social Issues",
-      description: "Human rights, education, health, and environment.",
-      icon: "👥",
-    },
-    {
-      title: "Sports & Entertainment",
-      description: "Athletic events, awards, and entertainment industry.",
-      icon: "🏆",
-    },
-  ],
-  literature: [
-    {
-      title: "Classic Literature",
-      description: "Shakespeare, Austen, Dickens, and classic works.",
-      icon: "📖",
-    },
-    {
-      title: "Modern Novels",
-      description: "Contemporary fiction and literary movements.",
-      icon: "📚",
-    },
-    {
-      title: "Poetry & Verse",
-      description: "Sonnets, haikus, rhyme schemes, and poetic forms.",
-      icon: "✨",
-    },
-    {
-      title: "Linguistics & Grammar",
-      description: "Syntax, semantics, etymology, and language evolution.",
-      icon: "Α",
-    },
-    {
-      title: "Literary Analysis",
-      description: "Themes, symbolism, character development, and critique.",
-      icon: "◈",
-    },
-  ],
-  economics: [
-    {
-      title: "Microeconomics",
-      description: "Supply, demand, elasticity, and consumer behavior.",
-      icon: "◷",
-    },
-    {
-      title: "Macroeconomics",
-      description: "GDP, inflation, unemployment, and fiscal policy.",
-      icon: "◴",
-    },
-    {
-      title: "International Trade",
-      description: "Comparative advantage, tariffs, and trade agreements.",
-      icon: "🌐",
-    },
-    {
-      title: "Finance & Investment",
-      description: "Stocks, bonds, portfolios, and risk management.",
-      icon: "💹",
-    },
-    {
-      title: "Development Economics",
-      description: "Economic growth, poverty, and emerging markets.",
-      icon: "📈",
-    },
-  ],
-  "history-of-art": [
-    {
-      title: "Renaissance & Medieval Art",
-      description: "Art periods from medieval times to Renaissance.",
-      icon: "🎨",
-    },
-    {
-      title: "Modern Art Movements",
-      description: "Impressionism, Cubism, Surrealism, and abstract art.",
-      icon: "🖼",
-    },
-    {
-      title: "Architecture & Design",
-      description: "Architectural styles, interior design, and urban planning.",
-      icon: "🏛",
-    },
-    {
-      title: "Photography & New Media",
-      description: "Photography history, digital art, and contemporary media.",
-      icon: "📷",
-    },
-    {
-      title: "Art History & Criticism",
-      description: "Famous artists, movements, and critical analysis.",
-      icon: "✏",
-    },
-  ],
+const QUIZ_SEED_DATA = {
+  programming: {
+    title: "Programming Fundamentals Quiz",
+    description: "A balanced 5-question quiz covering core programming ideas with easy, medium, and hard questions.",
+    time_limit: 15,
+    passing_score: 70,
+    difficulty_level: "Medium",
+    questions: [
+      {
+        text: "Which data structure follows FIFO order?",
+        options: ["Queue", "Stack", "Tree", "Graph"],
+        correct: "Queue",
+        difficulty: "Easy",
+        explanation: "Queue follows first in, first out ordering.",
+      },
+      {
+        text: "Which language is primarily executed in the browser?",
+        options: ["Python", "JavaScript", "C", "Rust"],
+        correct: "JavaScript",
+        difficulty: "Easy",
+        explanation: "JavaScript is the standard scripting language for browser-side logic.",
+      },
+      {
+        text: "What does Big-O notation describe?",
+        options: ["Memory layout", "Algorithm growth rate", "Network speed", "Compiler type"],
+        correct: "Algorithm growth rate",
+        difficulty: "Medium",
+        explanation: "Big-O describes how resource usage scales as input size grows.",
+      },
+      {
+        text: "Which SQL keyword retrieves records from a table?",
+        options: ["INSERT", "SELECT", "UPDATE", "DELETE"],
+        correct: "SELECT",
+        difficulty: "Medium",
+        explanation: "SELECT is used to read rows from a database table.",
+      },
+      {
+        text: "Which OOP concept hides internal implementation details?",
+        options: ["Inheritance", "Polymorphism", "Encapsulation", "Abstraction"],
+        correct: "Encapsulation",
+        difficulty: "Hard",
+        explanation: "Encapsulation bundles data and methods while hiding internal state.",
+      },
+    ],
+  },
+  mathematics: {
+    title: "Mathematics Fundamentals Quiz",
+    description: "A 5-question quiz with mixed difficulty across core math concepts.",
+    time_limit: 15,
+    passing_score: 70,
+    difficulty_level: "Medium",
+    questions: [
+      {
+        text: "What is the value of 7 + 5?",
+        options: ["10", "11", "12", "13"],
+        correct: "12",
+        difficulty: "Easy",
+        explanation: "7 + 5 equals 12.",
+      },
+      {
+        text: "What is the derivative of x^2?",
+        options: ["x", "2x", "x^2", "2"],
+        correct: "2x",
+        difficulty: "Easy",
+        explanation: "Using the power rule, d/dx of x^2 is 2x.",
+      },
+      {
+        text: "How many degrees are in a right angle?",
+        options: ["45", "60", "90", "180"],
+        correct: "90",
+        difficulty: "Medium",
+        explanation: "A right angle is 90 degrees.",
+      },
+      {
+        text: "What is the determinant of a 2x2 matrix [[1,2],[3,4]]?",
+        options: ["2", "-2", "-4", "4"],
+        correct: "-2",
+        difficulty: "Medium",
+        explanation: "Determinant = (1×4) - (2×3) = -2.",
+      },
+      {
+        text: "Which theorem gives the relation a^2 + b^2 = c^2?",
+        options: ["Bayes theorem", "Pythagorean theorem", "Fundamental theorem", "Mean value theorem"],
+        correct: "Pythagorean theorem",
+        difficulty: "Hard",
+        explanation: "The Pythagorean theorem relates the sides of a right triangle.",
+      },
+    ],
+  },
+  science: {
+    title: "Science Fundamentals Quiz",
+    description: "A 5-question quiz mixing easy, medium, and hard science concepts.",
+    time_limit: 15,
+    passing_score: 70,
+    difficulty_level: "Medium",
+    questions: [
+      {
+        text: "What planet do we live on?",
+        options: ["Mars", "Venus", "Earth", "Jupiter"],
+        correct: "Earth",
+        difficulty: "Easy",
+        explanation: "Earth is the third planet from the Sun and our home planet.",
+      },
+      {
+        text: "What is the chemical symbol for water?",
+        options: ["O2", "H2O", "CO2", "NaCl"],
+        correct: "H2O",
+        difficulty: "Easy",
+        explanation: "Water is made of two hydrogen atoms and one oxygen atom.",
+      },
+      {
+        text: "What force keeps objects on the ground?",
+        options: ["Magnetism", "Friction", "Gravity", "Pressure"],
+        correct: "Gravity",
+        difficulty: "Medium",
+        explanation: "Gravity attracts objects toward the Earth.",
+      },
+      {
+        text: "What is the basic unit of life?",
+        options: ["Atom", "Cell", "Tissue", "Organ"],
+        correct: "Cell",
+        difficulty: "Medium",
+        explanation: "Cells are the smallest structural and functional units of life.",
+      },
+      {
+        text: "Which process converts light energy into chemical energy?",
+        options: ["Respiration", "Photosynthesis", "Evaporation", "Fermentation"],
+        correct: "Photosynthesis",
+        difficulty: "Hard",
+        explanation: "Plants use photosynthesis to convert sunlight into stored chemical energy.",
+      },
+    ],
+  },
+  technology: {
+    title: "Technology Fundamentals Quiz",
+    description: "A 5-question quiz on modern technology concepts with mixed difficulty.",
+    time_limit: 15,
+    passing_score: 70,
+    difficulty_level: "Medium",
+    questions: [
+      {
+        text: "What does CPU stand for?",
+        options: ["Central Processing Unit", "Computer Power Unit", "Core Program Utility", "Control Processing Unit"],
+        correct: "Central Processing Unit",
+        difficulty: "Easy",
+        explanation: "CPU is the main processor inside a computer.",
+      },
+      {
+        text: "What does Wi-Fi allow devices to do?",
+        options: ["Store data", "Connect wirelessly", "Increase battery", "Print files"],
+        correct: "Connect wirelessly",
+        difficulty: "Easy",
+        explanation: "Wi-Fi provides wireless network connectivity.",
+      },
+      {
+        text: "What is cloud computing?",
+        options: ["Local-only storage", "Internet-based computing services", "Offline programming", "Gaming hardware"],
+        correct: "Internet-based computing services",
+        difficulty: "Medium",
+        explanation: "Cloud computing delivers resources over the internet.",
+      },
+      {
+        text: "Which technology secures blockchain records?",
+        options: ["Encryption", "Compression", "Deletion", "Rendering"],
+        correct: "Encryption",
+        difficulty: "Medium",
+        explanation: "Encryption helps protect blockchain data from tampering.",
+      },
+      {
+        text: "Which term describes a network of connected physical devices?",
+        options: ["API", "IoT", "IDE", "DNS"],
+        correct: "IoT",
+        difficulty: "Hard",
+        explanation: "IoT stands for Internet of Things.",
+      },
+    ],
+  },
+  "current-affairs": {
+    title: "Current Affairs Quiz",
+    description: "A 5-question quiz on current affairs with three difficulty levels represented.",
+    time_limit: 15,
+    passing_score: 70,
+    difficulty_level: "Medium",
+    questions: [
+      {
+        text: "Which source is most suitable for checking breaking news?",
+        options: ["Daily social posts", "Verified news outlets", "Random forums", "Unedited drafts"],
+        correct: "Verified news outlets",
+        difficulty: "Easy",
+        explanation: "Verified outlets are more reliable for breaking news.",
+      },
+      {
+        text: "What does GDP measure?",
+        options: ["Population size", "Total economic output", "Election turnout", "Internet usage"],
+        correct: "Total economic output",
+        difficulty: "Easy",
+        explanation: "GDP measures the value of goods and services produced in a country.",
+      },
+      {
+        text: "Which event is most likely to affect inflation?",
+        options: ["Weather update", "Supply chain disruption", "Movie release", "Sports tournament"],
+        correct: "Supply chain disruption",
+        difficulty: "Medium",
+        explanation: "Supply disruptions can increase prices and inflation.",
+      },
+      {
+        text: "What is diplomacy mainly used for?",
+        options: ["Trade advertising", "Managing international relations", "Weather forecasting", "Sports regulation"],
+        correct: "Managing international relations",
+        difficulty: "Medium",
+        explanation: "Diplomacy helps countries communicate and negotiate.",
+      },
+      {
+        text: "Which topic is most closely linked to geopolitical analysis?",
+        options: ["Pet care", "International power balance", "Cooking recipes", "Music genres"],
+        correct: "International power balance",
+        difficulty: "Hard",
+        explanation: "Geopolitical analysis studies power and relations between nations.",
+      },
+    ],
+  },
+  literature: {
+    title: "Literature Quiz",
+    description: "A 5-question quiz covering literary basics, analysis, and language concepts.",
+    time_limit: 15,
+    passing_score: 70,
+    difficulty_level: "Medium",
+    questions: [
+      {
+        text: "Who wrote 'Hamlet'?",
+        options: ["Charles Dickens", "William Shakespeare", "Jane Austen", "Mark Twain"],
+        correct: "William Shakespeare",
+        difficulty: "Easy",
+        explanation: "Hamlet is one of Shakespeare's most famous plays.",
+      },
+      {
+        text: "What is a stanza in poetry?",
+        options: ["A type of rhyme", "A group of lines", "A character role", "A narrative twist"],
+        correct: "A group of lines",
+        difficulty: "Easy",
+        explanation: "A stanza is a grouped set of lines in a poem.",
+      },
+      {
+        text: "What does symbolism in literature represent?",
+        options: ["Literal spelling", "Ideas through objects or events", "Grammar rules", "Book formatting"],
+        correct: "Ideas through objects or events",
+        difficulty: "Medium",
+        explanation: "Symbolism uses symbols to suggest deeper meaning.",
+      },
+      {
+        text: "Which is a common feature of a sonnet?",
+        options: ["Free verse only", "14 lines", "No meter", "Multiple chapters"],
+        correct: "14 lines",
+        difficulty: "Medium",
+        explanation: "A sonnet traditionally has 14 lines.",
+      },
+      {
+        text: "What does literary criticism focus on?",
+        options: ["Testing spelling", "Interpreting and evaluating texts", "Printing books", "Counting pages"],
+        correct: "Interpreting and evaluating texts",
+        difficulty: "Hard",
+        explanation: "Literary criticism analyses meaning, structure, and themes.",
+      },
+    ],
+  },
+  economics: {
+    title: "Economics Quiz",
+    description: "A 5-question quiz on core economics concepts with mixed difficulty.",
+    time_limit: 15,
+    passing_score: 70,
+    difficulty_level: "Medium",
+    questions: [
+      {
+        text: "What does demand describe?",
+        options: ["How much sellers want", "How much buyers want", "Government tax", "Bank reserves"],
+        correct: "How much buyers want",
+        difficulty: "Easy",
+        explanation: "Demand represents the quantity buyers are willing to purchase.",
+      },
+      {
+        text: "What is a market?",
+        options: ["A legal rule", "A place for exchange", "A tax form", "A currency symbol"],
+        correct: "A place for exchange",
+        difficulty: "Easy",
+        explanation: "Markets bring buyers and sellers together for exchange.",
+      },
+      {
+        text: "What happens when supply increases and demand stays the same?",
+        options: ["Price usually rises", "Price usually falls", "No trade occurs", "Currency disappears"],
+        correct: "Price usually falls",
+        difficulty: "Medium",
+        explanation: "Higher supply generally puts downward pressure on price.",
+      },
+      {
+        text: "What does inflation measure?",
+        options: ["Population growth", "General price increase", "Job creation", "Export volume"],
+        correct: "General price increase",
+        difficulty: "Medium",
+        explanation: "Inflation is the rise in average prices over time.",
+      },
+      {
+        text: "What is comparative advantage?",
+        options: ["Producing everything equally", "Producing at lower opportunity cost", "Importing only luxury goods", "Ignoring trade"],
+        correct: "Producing at lower opportunity cost",
+        difficulty: "Hard",
+        explanation: "Comparative advantage means producing at a lower opportunity cost than others.",
+      },
+    ],
+  },
+  "history-of-art": {
+    title: "History of Art Quiz",
+    description: "A 5-question quiz that covers major art movements, styles, and interpretation.",
+    time_limit: 15,
+    passing_score: 70,
+    difficulty_level: "Medium",
+    questions: [
+      {
+        text: "Which period came before the Renaissance?",
+        options: ["Medieval", "Modern", "Postmodern", "Digital"],
+        correct: "Medieval",
+        difficulty: "Easy",
+        explanation: "The Medieval period preceded the Renaissance.",
+      },
+      {
+        text: "What is the purpose of a museum?",
+        options: ["Store art and educate visitors", "Sell only food", "Build roads", "Manufacture paint"],
+        correct: "Store art and educate visitors",
+        difficulty: "Easy",
+        explanation: "Museums preserve and present cultural artifacts and art.",
+      },
+      {
+        text: "Which art movement emphasized light and color through visible brush strokes?",
+        options: ["Cubism", "Impressionism", "Baroque", "Gothic"],
+        correct: "Impressionism",
+        difficulty: "Medium",
+        explanation: "Impressionism focused on light, color, and quick brushwork.",
+      },
+      {
+        text: "What does 'composition' refer to in visual art?",
+        options: ["How parts are arranged", "The paint brand", "The frame material", "The auction price"],
+        correct: "How parts are arranged",
+        difficulty: "Medium",
+        explanation: "Composition is the arrangement of elements in a work of art.",
+      },
+      {
+        text: "Which analysis is most appropriate for interpreting symbolism in art?",
+        options: ["Color blindness test", "Iconographic analysis", "Printing review", "Budget analysis"],
+        correct: "Iconographic analysis",
+        difficulty: "Hard",
+        explanation: "Iconographic analysis focuses on symbols and meaning in art.",
+      },
+    ],
+  },
 };
 
-// Generate question data for a quiz
-function generateQuestionsForQuiz(topicName, difficulty) {
-  const questions = {
-    Easy: [
-      { text: `What is the basic concept of ${topicName}?`, options: ["Option A", "Option B", "Option C", "Option D"], correct: "Option A" },
-      { text: `Which of the following relates to ${topicName}?`, options: ["Choice 1", "Choice 2", "Choice 3", "Choice 4"], correct: "Choice 2" },
-      { text: `Define ${topicName} in simple terms.`, options: ["Definition 1", "Definition 2", "Definition 3", "Definition 4"], correct: "Definition 1" },
-      { text: `${topicName} is primarily used for what?`, options: ["Purpose A", "Purpose B", "Purpose C", "Purpose D"], correct: "Purpose B" },
-      { text: `Which is an example of ${topicName}?`, options: ["Example A", "Example B", "Example C", "Example D"], correct: "Example C" },
-    ],
-    Medium: [
-      { text: `How does ${topicName} work in practice?`, options: ["Method A", "Method B", "Method C", "Method D"], correct: "Method A" },
-      { text: `What is the relationship between ${topicName} and related concepts?`, options: ["Connection A", "Connection B", "Connection C", "Connection D"], correct: "Connection B" },
-      { text: `Analyze the application of ${topicName} in real scenarios.`, options: ["Scenario A", "Scenario B", "Scenario C", "Scenario D"], correct: "Scenario A" },
-      { text: `How can ${topicName} be optimized?`, options: ["Optimization 1", "Optimization 2", "Optimization 3", "Optimization 4"], correct: "Optimization 2" },
-      { text: `What are the limitations of ${topicName}?`, options: ["Limitation A", "Limitation B", "Limitation C", "Limitation D"], correct: "Limitation A" },
-    ],
-    Hard: [
-      { text: `Provide an advanced explanation of ${topicName}.`, options: ["Advanced A", "Advanced B", "Advanced C", "Advanced D"], correct: "Advanced A" },
-      { text: `How would you design a solution using ${topicName}?`, options: ["Design A", "Design B", "Design C", "Design D"], correct: "Design B" },
-      { text: `What are the theoretical foundations of ${topicName}?`, options: ["Theory A", "Theory B", "Theory C", "Theory D"], correct: "Theory B" },
-      { text: `Compare ${topicName} with alternative approaches.`, options: ["Comparison A", "Comparison B", "Comparison C", "Comparison D"], correct: "Comparison A" },
-      { text: `How can ${topicName} be extended or improved?`, options: ["Extension A", "Extension B", "Extension C", "Extension D"], correct: "Extension B" },
-    ],
+function buildSeedQuiz(categoryName, seedData) {
+  return {
+    quiz_title: seedData.title || `${categoryName} Quiz`,
+    description: seedData.description || `A 5-question quiz for ${categoryName}.`,
+    time_limit: seedData.time_limit || 15,
+    passing_score: seedData.passing_score || 70,
+    difficulty_level: seedData.difficulty_level || "Medium",
+    total_questions: seedData.questions.length,
+    status_or_badge: "Active",
   };
+}
 
-  return questions[difficulty] || questions.Medium;
+function buildQuestionDocuments(quizId, questions) {
+  return questions.map((question) => ({
+    quiz_id: quizId,
+    question_text: question.text,
+    options: question.options,
+    correct_answer: question.correct,
+    difficulty: question.difficulty,
+    explanation: question.explanation,
+  }));
+}
+
+async function removeLegacySeedQuizzes(categoryId) {
+  const legacyQuizzes = await Quiz.find({
+    category: categoryId,
+    quiz_title: / - (Easy|Medium|Hard)$/,
+  });
+
+  if (legacyQuizzes.length === 0) {
+    return;
+  }
+
+  const legacyQuizIds = legacyQuizzes.map((quiz) => quiz._id);
+  await Question.deleteMany({ quiz_id: { $in: legacyQuizIds } });
+  await Quiz.deleteMany({ _id: { $in: legacyQuizIds } });
 }
 
 async function ensureDefaultQuizesAndQuestions() {
   try {
-    const quizCount = await Quiz.countDocuments();
-    if (quizCount > 0) {
-      return; // Already seeded
-    }
-
     const categories = await QuizCategory.find();
     console.log(`Found ${categories.length} categories to seed quizzes for`);
 
+    // For each category create 5 topics (quizzes). Each topic has a difficulty
+    // assigned from topicDifficulties and contains 5 questions. Each question
+    // stores a 4-option array and a correct_answer. This keeps seeding focused
+    // and predictable without changing other parts of the codebase.
+    const topicDifficulties = ["Easy", "Easy", "Medium", "Medium", "Hard"];
+
     for (const category of categories) {
-      const categorySlug = category.slug;
-      const topics = QUIZ_TOPICS_DATA[categorySlug] || [];
+      await removeLegacySeedQuizzes(category._id);
 
-      console.log(`Seeding ${topics.length} topics for category: ${categorySlug}`);
+      for (let t = 0; t < 5; t++) {
+        const difficulty = topicDifficulties[t] || "Medium";
+        const quizTitle = `${category.category_name} - Topic ${t + 1} (${difficulty})`;
 
-      for (const topic of topics) {
-        // Create quizzes for each difficulty level
-        for (const difficulty of ["Easy", "Medium", "Hard"]) {
-          const quiz = new Quiz({
-            quiz_title: `${topic.title} - ${difficulty}`,
-            category: category._id,
-            time_limit: difficulty === "Easy" ? 10 : difficulty === "Medium" ? 15 : 20,
-            difficulty_level: difficulty,
-            description: `${difficulty} level quiz on ${topic.title}. ${topic.description}`,
-            passing_score: difficulty === "Easy" ? 60 : difficulty === "Medium" ? 70 : 80,
-            total_questions: 5,
-            status_or_badge: "Active",
-          });
+        const existingQuiz = await Quiz.findOne({
+          category: category._id,
+          quiz_title: quizTitle,
+        });
 
-          const savedQuiz = await quiz.save();
-
-          // Generate and save questions
-          const questionTexts = generateQuestionsForQuiz(topic.title, difficulty);
-          const questionDocs = questionTexts.map((q, idx) => ({
-            quiz_id: savedQuiz._id,
-            question_text: `${q.text} (Question ${idx + 1})`,
-            options: q.options,
-            correct_answer: q.correct,
-            difficulty: difficulty,
-            explanation: `This is the explanation for ${topic.title} - ${difficulty} level question ${idx + 1}.`,
-          }));
-
-          await Question.insertMany(questionDocs);
+        if (existingQuiz) {
+          continue; // don't duplicate if already seeded
         }
+
+        const quiz = new Quiz({
+          quiz_title: quizTitle,
+          description: `${category.category_name} - Topic ${t + 1} quiz (${difficulty} level)`,
+          time_limit: 15,
+          passing_score: 70,
+          difficulty_level: difficulty,
+          total_questions: 5,
+          status_or_badge: "Active",
+          category: category._id,
+        });
+
+        const savedQuiz = await quiz.save();
+
+        // Build 5 questions for this topic. Options are simple but complete
+        // (4 choices) and we pick a deterministic correct answer to be stable
+        // across runs.
+        const questionDocs = [];
+        for (let q = 0; q < 5; q++) {
+          const base = `${category.category_name} Topic ${t + 1} Q${q + 1}`;
+          const options = [
+            `${base} - Option A`,
+            `${base} - Option B`,
+            `${base} - Option C`,
+            `${base} - Option D`,
+          ];
+          const correct = options[q % options.length];
+
+          questionDocs.push({
+            quiz_id: savedQuiz._id,
+            question_text: `${base}: Select the best answer`,
+            options,
+            correct_answer: correct,
+            difficulty,
+            explanation: `Correct answer: ${correct}`,
+          });
+        }
+
+        await Question.insertMany(questionDocs);
+      }
+
+      // After seeding the five topics for this category, remove any other
+      // quizzes that are not part of the generated topic set so the category
+      // only contains the five seeded topic quizzes.
+      const allowedTitles = []
+      for (let t = 0; t < 5; t++) {
+        const difficulty = topicDifficulties[t] || 'Medium'
+        allowedTitles.push(`${category.category_name} - Topic ${t + 1} (${difficulty})`)
+      }
+
+      // Delete quizzes in this category whose titles are NOT in allowedTitles
+      const otherQuizzes = await Quiz.find({ category: category._id, quiz_title: { $nin: allowedTitles } })
+      if (otherQuizzes.length > 0) {
+        const otherIds = otherQuizzes.map((q) => q._id)
+        await Question.deleteMany({ quiz_id: { $in: otherIds } })
+        await Quiz.deleteMany({ _id: { $in: otherIds } })
+        console.log(`Removed ${otherIds.length} non-seed quizzes for category ${category.category_name}`)
       }
     }
+
     console.log("Quiz seeding completed successfully");
   } catch (error) {
     console.error("Error during quiz seeding:", error.message);
@@ -389,11 +572,14 @@ function toSlug(input = "") {
 }
 
 async function ensureDefaultQuizCategories() {
-  const existingCount = await QuizCategory.countDocuments();
-  if (existingCount === 0) {
-    await QuizCategory.insertMany(DEFAULT_QUIZ_CATEGORIES);
+  for (const category of DEFAULT_QUIZ_CATEGORIES) {
+    await QuizCategory.updateOne(
+      { slug: category.slug },
+      { $set: category },
+      { upsert: true }
+    );
   }
-  
+
   // Seed quizzes and questions (independent of category seeding)
   await ensureDefaultQuizesAndQuestions();
 }
@@ -430,8 +616,9 @@ export const createQuizCategory = async (req, res, next) => {
 
 export const getAllQuizCategories = async (req, res, next) => {
   try {
-    await ensureDefaultQuizCategories();
-
+    // Do not auto-seed quizzes/questions here. Keep categories stable but
+    // avoid generating default topic quizzes automatically — this prevents
+    // seeded 'Topic 1..5' data from reappearing after an admin clears quizzes.
     const categories = await QuizCategory.find().sort({ display_order: 1, createdAt: 1 });
 
     const categoriesWithCounts = await Promise.all(
@@ -441,7 +628,7 @@ export const getAllQuizCategories = async (req, res, next) => {
         return {
           ...category.toObject(),
           quiz_count: quizCount,
-          quizzes_label: quizCount > 0 ? `${quizCount} QUIZZES` : category.quizzes_label || "0 QUIZZES",
+          quizzes_label: quizCount > 0 ? `${quizCount} QUIZZES` : "No Data",
         };
       })
     );

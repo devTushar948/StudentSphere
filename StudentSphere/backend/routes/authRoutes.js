@@ -1,9 +1,19 @@
 import { Router } from "express";
-import { resetPassword } from "../controllers/AuthController.js";
+import { 
+  requestPasswordResetOtp, 
+  verifyPasswordResetOtp,
+  resetPasswordWithOtp,
+  resetPassword 
+} from "../controllers/AuthController.js";
 
 const router = Router();
 
-// Password reset endpoint (public - reset token is in the JWT)
-router.post("/reset-password", resetPassword);
+// Password reset with OTP (new flow)
+router.post("/forgot-password", requestPasswordResetOtp);
+router.post("/verify-otp", verifyPasswordResetOtp);
+router.post("/reset-password", resetPasswordWithOtp);
+
+// Backward compatibility
+router.post("/reset-password-token", resetPassword);
 
 export default router;

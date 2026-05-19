@@ -3,7 +3,27 @@ import Question from "../model/Question.js";
 
 export const createQuiz = async (req, res, next) => {
   try {
-    const { quiz_title, category, time_limit, difficulty_level, description, passing_score } = req.body;
+    const {
+      quiz_title,
+      category,
+      time_limit,
+      difficulty_level,
+      description,
+      passing_score,
+      status_or_badge,
+      total_attempts,
+      visibility,
+      randomize,
+      showAnswers,
+    } = req.body;
+
+    // Validate required fields
+    if (!quiz_title || !category || time_limit === undefined || !difficulty_level || passing_score === undefined) {
+      return res.status(400).json({
+        message: "Missing required fields",
+        received: { quiz_title, category, time_limit, difficulty_level, passing_score }
+      });
+    }
 
     const quiz = new Quiz({
       quiz_title,
@@ -12,15 +32,23 @@ export const createQuiz = async (req, res, next) => {
       difficulty_level,
       description,
       passing_score,
+      total_attempts,
+      visibility,
+      randomize,
+      showAnswers,
+      status_or_badge: status_or_badge || "Draft",
     });
 
+    console.log("Creating quiz with data:", JSON.stringify(quiz, null, 2));
     await quiz.save();
+    console.log("Quiz saved successfully with ID:", quiz._id);
 
     res.status(201).json({
       message: "Quiz created successfully",
       quiz,
     });
   } catch (error) {
+    console.error("Error creating quiz:", error.message, error);
     next(error);
   }
 };
@@ -78,7 +106,19 @@ export const getQuizById = async (req, res, next) => {
 
 export const updateQuiz = async (req, res, next) => {
   try {
-    const { quiz_title, category, time_limit, difficulty_level, description, status_or_badge, passing_score } = req.body;
+    const {
+      quiz_title,
+      category,
+      time_limit,
+      difficulty_level,
+      description,
+      status_or_badge,
+      passing_score,
+      total_attempts,
+      visibility,
+      randomize,
+      showAnswers,
+    } = req.body;
 
     const quiz = await Quiz.findByIdAndUpdate(
       req.params.id,
@@ -90,6 +130,10 @@ export const updateQuiz = async (req, res, next) => {
         description,
         status_or_badge,
         passing_score,
+        total_attempts,
+        visibility,
+        randomize,
+        showAnswers,
       },
       { new: true, runValidators: true }
     ).populate("category", "category_name");

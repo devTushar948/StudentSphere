@@ -4,76 +4,33 @@ import Header from "../components/layout/Header";
 import Footer from "../components/layout/Footer";
 import { isAuthenticated } from "../utils/auth";
 
-const fallbackCategories = [
-  {
-    icon: "▹",
-    slug: "programming",
-    title: "Programming",
-    description: "Master Python, Java, C++, and modern web technologies.",
-    quizzes: "120 QUIZZES",
-    tone: "cat-blue",
-  },
-  {
-    icon: "Σ",
-    slug: "mathematics",
-    title: "Mathematics",
-    description: "From Calculus to Linear Algebra, test your logic and numbers.",
-    quizzes: "85 QUIZZES",
-    tone: "cat-orange",
-  },
-  {
-    icon: "⚗",
-    slug: "science",
-    title: "Science",
-    description: "Physics, Chemistry, and Biology essentials for advanced students.",
-    quizzes: "150 QUIZZES",
-    tone: "cat-green",
-  },
-  {
-    icon: "⌘",
-    slug: "technology",
-    title: "Technology",
-    description: "Stay updated with AI, Blockchain, and the latest hardware.",
-    quizzes: "95 QUIZZES",
-    tone: "cat-violet",
-  },
-  {
-    icon: "◍",
-    slug: "current-affairs",
-    title: "Current Affairs",
-    description: "Global news, politics, and socio-economic updates.",
-    quizzes: "60 QUIZZES",
-    tone: "cat-red",
-  },
-  {
-    icon: "✦",
-    slug: "literature",
-    title: "Literature",
-    description: "Classic works, modern novels, and linguistics analysis.",
-    quizzes: "45 QUIZZES",
-    tone: "cat-indigo",
-  },
-  {
-    icon: "⚖",
-    slug: "economics",
-    title: "Economics",
-    description: "Macro and micro theories, global markets, and fiscal policy.",
-    quizzes: "72 QUIZZES",
-    tone: "cat-yellow",
-  },
-  {
-    icon: "◌",
-    slug: "history-of-art",
-    title: "History of Art",
-    description: "Periods, movements, and key figures that shaped visual culture.",
-    quizzes: "38 QUIZZES",
-    tone: "cat-pink",
-  },
-];
+function formatQuizCount(count) {
+  const safeCount = Number.isFinite(Number(count)) ? Number(count) : 0;
+  return safeCount > 0 ? `${safeCount} QUIZZES` : 'No Data';
+}
 
 function QuizArenaPage() {
   const navigate = useNavigate();
-  const [categories, setCategories] = useState(fallbackCategories);
+  const [categories, setCategories] = useState([]);
+
+  const redirectGuestToLogin = (event, fromPath, message) => {
+    if (isAuthenticated()) {
+      return false;
+    }
+
+    if (event) {
+      event.preventDefault();
+    }
+
+    navigate('/login', {
+      state: {
+        from: fromPath,
+        message,
+      },
+    });
+
+    return true;
+  };
 
   useEffect(() => {
     const fetchCategories = async () => {
@@ -89,40 +46,36 @@ function QuizArenaPage() {
           slug: category.slug || category.category_name?.toLowerCase().replace(/\s+/g, "-") || "general",
           title: category.category_name || "General",
           description: category.description || "Explore quizzes in this category.",
-          quizzes: category.quizzes_label || "0 QUIZZES",
+          quizzes: formatQuizCount(category.quiz_count),
           tone: category.tone || "cat-blue",
         }));
 
         setCategories(mappedCategories);
       } catch (error) {
-        setCategories(fallbackCategories);
+        setCategories([]);
       }
     };
 
     fetchCategories();
   }, []);
 
-  const firstCategorySlug = categories[0]?.slug || "programming";
-
   const handleQuizStart = (event) => {
-    if (isAuthenticated()) {
-      return;
-    }
-
-    event.preventDefault();
-    const shouldLogin = window.confirm(
-      "Please login to play quizzes. Continue to Login?",
-    );
-
-    if (shouldLogin) {
-      navigate("/login", {
-        state: {
-          from: `/quiz/category/${firstCategorySlug}`,
-          message: "Please login to play quizzes.",
-        },
-      });
-    }
+    redirectGuestToLogin(event, '/quiz/categories', 'Please login to play quizzes.');
   };
+
+  const handleCategoryOpen = (event, slug) => {
+    redirectGuestToLogin(
+      event,
+      `/quiz/category/${slug}`,
+      'Please login to access quiz categories.',
+    );
+  };
+
+  const handleExploreMore = (event) => {
+    redirectGuestToLogin(event, '/quiz/categories', 'Please login to explore all quizzes.');
+  };
+
+  const displayedCategories = categories.slice(0, 8);
 
   return (
     <div className="quiz-arena-page bg-body-tertiary">
@@ -143,7 +96,7 @@ function QuizArenaPage() {
             </p>
             <div className="d-flex flex-wrap justify-content-center gap-2">
               <NavLink
-                to={`/quiz/category/${firstCategorySlug}`}
+                to="/quiz/categories"
                 onClick={handleQuizStart}
                 className="btn btn-primary px-4"
               >
@@ -166,26 +119,29 @@ function QuizArenaPage() {
                 Explore specialized tracks and master your subject
               </p>
             </div>
-            <button
-              type="button"
-              className="small fw-semibold text-decoration-none text-primary"
-              style={{
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                padding: 0,
-              }}
-              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            >
-              View All →
-            </button>
+            {categories.length > 8 && (
+              <NavLink
+                to="/quiz/categories"
+                onClick={handleExploreMore}
+                className="small fw-semibold text-decoration-none text-primary"
+                style={{
+                  background: "none",
+                  border: "none",
+                  cursor: "pointer",
+                  padding: 0,
+                }}
+              >
+                Explore More →
+              </NavLink>
+            )}
           </div>
 
           <div className="row g-3 g-md-4">
-            {categories.map((item) => (
+            {displayedCategories.length > 0 ? displayedCategories.map((item) => (
               <div className="col-12 col-md-6 col-lg-3" key={item.title}>
                 <NavLink
                   to={`/quiz/category/${item.slug}`}
+                  onClick={(event) => handleCategoryOpen(event, item.slug)}
                   className="text-decoration-none"
                 >
                   <article
@@ -217,7 +173,15 @@ function QuizArenaPage() {
                   </article>
                 </NavLink>
               </div>
-            ))}
+            )) : (
+              <div className="col-12">
+                <div className="card border-0 shadow-sm rounded-4">
+                  <div className="card-body p-4 text-center">
+                    <p className="mb-0 text-secondary">No Data</p>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </section>

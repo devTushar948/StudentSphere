@@ -4,6 +4,8 @@ import { rules, useFormValidation } from "../validation/formValidation";
 
 function ForgotPasswordPage() {
   const navigate = useNavigate();
+  const [submitError, setSubmitError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const validationRules = {
     email: [rules.required("Email is required"), rules.email()],
@@ -21,19 +23,43 @@ function ForgotPasswordPage() {
       email: "",
     },
     validationRules,
-    onSubmit: (formValues) => {
-      const normalizedEmail = formValues.email.trim().toLowerCase();
-      const adminEmails = ["admin@gamil.com", "admin@studentsphere.com"];
-      const resetPath = adminEmails.includes(normalizedEmail)
-        ? "/admin/reset-password"
-        : "/reset-password";
+    onSubmit: async (formValues) => {
+      setSubmitError("");
+      setIsSubmitting(true);
 
-      navigate("/forgot-password/check-email", {
-        state: {
-          email: normalizedEmail,
-          resetPath,
-        },
-      });
+      try {
+        const response = await fetch("/api/auth/forgot-password", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            email: formValues.email.trim().toLowerCase(),
+          }),
+        });
+
+        const result = await response.json();
+        console.log("Response status:", response.status);
+        console.log("Response data:", result);
+
+        if (!response.ok) {
+          console.error("Error response received:", result.message);
+          setSubmitError(result.message || "Failed to send OTP");
+          return;
+        }
+
+        // Navigate to OTP verification page
+        navigate("/verify-otp", {
+          state: {
+            email: formValues.email.trim().toLowerCase(),
+          },
+        });
+      } catch (error) {
+        console.error("Fetch error:", error);
+        setSubmitError(error.message || "Failed to send OTP");
+      } finally {
+        setIsSubmitting(false);
+      }
     },
   });
 
@@ -62,12 +88,18 @@ function ForgotPasswordPage() {
           </p>
           <h2 className="forgot-title">Forgot Password</h2>
           <p className="forgot-subtitle">
-            Enter your student email to receive a secure password reset link.
+            Enter your email to receive a one-time password (OTP) for verification.
           </p>
+
+          {submitError && (
+            <div className="alert alert-danger mb-3" role="alert">
+              <strong>Error:</strong> {submitError}
+            </div>
+          )}
 
           <form className="d-grid gap-3" onSubmit={handleSubmit} noValidate>
             <div>
-              <label className="form-label login-label">Student Email</label>
+              <label className="form-label login-label">Email Address</label>
               <input
                 type="email"
                 name="email"
@@ -84,8 +116,12 @@ function ForgotPasswordPage() {
               )}
             </div>
 
-            <button type="submit" className="btn login-submit-btn">
-              Send Reset Link
+            <button 
+              type="submit" 
+              className="btn login-submit-btn" 
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? "Sending OTP..." : "Send OTP"}
             </button>
           </form>
 
@@ -98,10 +134,7 @@ function ForgotPasswordPage() {
           </button>
 
           <p className="small text-secondary mt-4 mb-0 text-center">
-            Need help?{" "}
-            <NavLink to="/login" className="text-decoration-none">
-              Contact academic support
-            </NavLink>
+            We'll send a 6-digit code to your email for secure password reset.
           </p>
         </div>
       </section>

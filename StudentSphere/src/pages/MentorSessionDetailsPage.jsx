@@ -1,41 +1,37 @@
 import { NavLink, useLocation, useNavigate, useParams } from "react-router-dom";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Header from "../components/layout/Header";
 import Footer from "../components/layout/Footer";
 import { rules, useFormValidation } from "../validation/formValidation";
+import { bookMentorSession, uploadSessionAttachment } from "../utils/mentorSessionApi";
 
 const mentorFallback = {
-  name: "Sarah Jenkins",
-  role: "Senior Product Designer @ Meta",
-  rating: "4.9",
-  reviews: 124,
-  image:
-    "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=300&q=80",
+  name: "Mentor",
+  role: "Senior Mentor",
+  rating: "N/A",
+  reviews: 0,
+  image: "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=300&q=80",
 };
-
-function formatSlugName(slug) {
-  return (slug || "")
-    .split("-")
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-}
 
 function MentorSessionDetailsPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { mentorSlug } = useParams();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [attachmentFile, setAttachmentFile] = useState(null);
+  const attachmentInputRef = useRef(null);
 
   const bookingSelection = location.state?.bookingSelection || {
-    day: 24,
-    dateLabel: "October 24, 2023",
-    time: "10:00 AM - 11:00 AM",
+    dateLabel: new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }),
+    time: "09:00 AM",
   };
 
-  const mentor = location.state?.mentor || {
-    ...mentorFallback,
-    name: formatSlugName(mentorSlug) || mentorFallback.name,
-  };
+  const mentor = location.state?.mentor || mentorFallback;
+  const sessionFee = Number(
+    location.state?.sessionDetails?.sessionFee ?? mentor?.sessionFee ?? mentor?.hourlyRate ?? 50,
+  );
+  const durationMinutes = location.state?.sessionDetails?.durationMinutes ?? 60;
+  const sessionTypeLabel = location.state?.sessionDetails?.sessionTypeLabel || 'Standard Session';
 
   const [submitMessage, setSubmitMessage] = useState("");
 
@@ -64,25 +60,63 @@ function MentorSessionDetailsPage() {
       attachmentName: "",
     },
     validationRules,
-    onSubmit: (formValues) => {
+    onSubmit: async (formValues) => {
       setSubmitMessage("");
       try {
-        navigate(`/mentor/${mentorSlug}/book-session/payment`, {
-          state: {
-            mentor,
-            bookingSelection,
-            sessionDetails: {
-              goal: formValues.goal,
-              topics: formValues.topics,
-              tool: formValues.tool,
-              attachmentName: formValues.attachmentName,
-              durationMinutes: 60,
-              sessionFee: 50,
+        setIsSubmitting(true);
+
+        // Parse the date and time
+        const dateObj = new Date(bookingSelection.dateLabel);
+        const [startTime, ampm] = bookingSelection.time.split(" ");
+
+        let attachmentUrl = null;
+        if (attachmentFile) {
+          const uploadedAttachment = await uploadSessionAttachment(attachmentFile);
+          attachmentUrl = uploadedAttachment?.url || null;
+        }
+
+        // Prepare session data
+        const sessionData = {
+          mentorId: mentor.id,
+          sessionDate: dateObj.toISOString(),
+          startTime: bookingSelection.time,
+          endTime: bookingSelection.time, // Will be calculated on backend
+          sessionGoal: formValues.goal,
+          topicsDescription: formValues.topics,
+          communicationTool: formValues.tool,
+          sessionFee: sessionFee,
+          attachmentUrl,
+        };
+
+        // Book the session
+        const response = await bookMentorSession(sessionData);
+
+        if (response.success) {
+          // Navigate to payment page with session details
+          navigate(`/mentor/${mentorSlug}/book-session/payment`, {
+            state: {
+              mentor,
+              bookingSelection,
+              sessionDetails: {
+                goal: formValues.goal,
+                topics: formValues.topics,
+                tool: formValues.tool,
+                attachmentName: formValues.attachmentName,
+                durationMinutes,
+                sessionFee,
+                sessionTypeLabel,
+              },
+              sessionId: response.data?._id,
             },
-          },
-        });
-      } catch {
-        setSubmitMessage("Failed to proceed. Please try again.");
+          });
+        } else {
+          setSubmitMessage(response.message || "Failed to book session. Please try again.");
+        }
+      } catch (error) {
+        console.error("Error booking session:", error);
+        setSubmitMessage(error.message || "Failed to proceed. Please try again.");
+      } finally {
+        setIsSubmitting(false);
       }
     },
   });
@@ -230,19 +264,27 @@ function MentorSessionDetailsPage() {
                       <label className="form-label session-label">
                         Attachments (Resume, Portfolio, Project Files)
                       </label>
+                      <input
+                        ref={attachmentInputRef}
+                        type="file"
+                        className="d-none"
+                        accept=".pdf,.doc,.docx,.zip"
+                        onChange={(event) => {
+                          const selectedFile = event.target.files?.[0] || null;
+                          setAttachmentFile(selectedFile);
+                          handleChange({
+                            target: {
+                              name: "attachmentName",
+                              value: selectedFile ? selectedFile.name : "",
+                            },
+                          });
+                        }}
+                      />
                       <button
                         type="button"
                         className="btn session-upload-box w-100"
                         onClick={() => {
-                          const newAttachment = values.attachmentName
-                            ? ""
-                            : "session-notes.pdf";
-                          handleChange({
-                            target: {
-                              name: "attachmentName",
-                              value: newAttachment,
-                            },
-                          });
+                          attachmentInputRef.current?.click();
                         }}
                       >
                         Click to upload or drag and drop
@@ -256,8 +298,9 @@ function MentorSessionDetailsPage() {
                     <button
                       type="submit"
                       className="btn btn-primary w-100 mt-3"
+                      disabled={isSubmitting}
                     >
-                      Proceed to Payment
+                      {isSubmitting ? "Processing..." : "Proceed to Payment"}
                     </button>
                   </form>
                 </div>
@@ -289,8 +332,7 @@ function MentorSessionDetailsPage() {
                         Date
                       </p>
                       <p className="mb-0 fw-semibold">
-                        {bookingSelection.dateLabel ||
-                          `October ${bookingSelection.day}, 2023`}
+                        {bookingSelection.dateLabel}
                       </p>
                     </div>
                     <div>
@@ -298,29 +340,19 @@ function MentorSessionDetailsPage() {
                         Time
                       </p>
                       <p className="mb-0 fw-semibold">
-                        {bookingSelection.time} (EST)
+                        {bookingSelection.time}
                       </p>
                     </div>
                     <div>
                       <p className="small text-secondary text-uppercase mb-1">
                         Price
                       </p>
-                      <p className="mb-0 fw-semibold">$45.00 / hour</p>
+                      <p className="mb-0 fw-semibold">₹{sessionFee} / hour</p>
                     </div>
                   </div>
 
                   <p className="small text-secondary text-center mb-0">
                     Fill the details above and click Proceed to Payment
-                  </p>
-                </div>
-              </div>
-
-              <div className="card border-0 shadow-sm session-help-card">
-                <div className="card-body p-3 p-md-4">
-                  <p className="fw-semibold text-primary mb-1">Need help?</p>
-                  <p className="small text-secondary mb-0">
-                    Check our Booking Guide for tips on how to prepare for your
-                    first mentorship session.
                   </p>
                 </div>
               </div>

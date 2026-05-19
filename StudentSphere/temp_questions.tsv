@@ -1,0 +1,200 @@
+1	What type of data structure is a Stack?	LIFO data structure
+2	Which data structure uses nodes and pointers?	Linked List
+3	What is the time complexity of accessing an element by index in an array?	O(1)
+4	Which data structure is used for BFS traversal?	Queue
+5	What does FIFO stand for?	First In First Out
+6	How do you declare a constant in ES6?	const x = 10
+7	What does the spread operator (...) do in JavaScript?	Expands iterables into individual elements
+8	Which Promise method handles the resolved value?	.then()
+9	What is an arrow function in ES6?	A shorthand function syntax
+10	What does async/await help you handle?	Handles asynchronous operations synchronously
+11	Which keyword defines a function in Python?	def
+12	What does type(3.14) return in Python?	float
+13	Which of these is a mutable data type in Python?	List
+14	What does the len() function return?	Number of items
+15	What is the correct syntax for an empty dictionary?	d = {}
+16	Time complexity of Dijkstra's algorithm with a min-heap?	O(E log V)
+17	Which algorithm handles graphs with negative edge weights?	Bellman-Ford
+18	What is a Minimum Spanning Tree (MST)?	Subset of edges connecting all vertices with min total weight
+19	Which data structure does DFS use internally?	Stack
+20	What priority function does A* use?	f(n) = g(n) + h(n)
+21	What is database normalization?	Organising data to reduce redundancy
+22	Which SQL clause filters results after GROUP BY?	HAVING
+23	What is the purpose of an index in SQL?	A data structure that improves query speed
+24	What does INNER JOIN return?	Only matching records from both tables
+25	Which normal form eliminates transitive dependencies?	3NF
+26	What is the derivative of x²?	2x
+27	What is the integral of 1/x?	ln|x| + C
+28	What does a derivative represent geometrically?	Slope of the tangent line
+29	What is lim(x?0) of sin(x)/x?	1
+30	What is the chain rule used for?	Differentiating composite functions
+31	What is a vector space?	A set with addition and scalar multiplication satisfying axioms
+32	What is the determinant of the identity matrix?	1
+33	What are eigenvalues of a matrix?	Scalars ? where Av = ?v for non-zero v
+34	What does linear independence of vectors mean?	None can be written as a linear combination of others
+35	What is the rank of a matrix?	Dimension of the column space
+36	What does P(A|B) represent?	Probability of A given B
+37	What is the mean of {2, 4, 6, 8, 10}?	6
+38	What does standard deviation measure?	Measure of spread around the mean
+39	What % of data falls within 1 standard deviation in a normal distribution?	68%
+40	What is a null hypothesis?	The default assumption to be tested
+41	What is a prime number?	A number with exactly two factors: 1 and itself
+42	What does Fermat's Little Theorem state?	a^p = a (mod p) for prime p
+43	What is the GCD of 48 and 18?	6
+44	What does Euler's totient function f(n) count?	Count of integers up to n coprime to n
+45	Which theorem guarantees existence of modular inverses?	Chinese Remainder Theorem
+46	How many subsets does a set with n elements have?	2^n
+47	What is a bijective function?	Both one-to-one and onto
+48	What is the chromatic number of K4?	4
+49	What is a tautology in propositional logic?	A statement that is always true
+50	What does the handshaking lemma state?	Sum of all degrees = twice the number of edges
+51	Newton's first law is also called the law of?	Law of Inertia
+52	If F = ma, what is the SI unit of force?	Newton
+53	Newton's third law states?	Every action has an equal and opposite reaction
+54	A 5 kg object accelerates at 3 m/s². Net force?	15 N
+55	Which is an example of inertia?	A passenger lurching forward when a bus brakes
+56	What is the atomic number of Carbon?	6
+57	Which group on the periodic table contains noble gases?	Group 18
+58	What is the chemical symbol for Gold?	Au
+59	Which is the lightest element?	Hydrogen
+60	How many elements are in Period 2?	8
+61	Which organelle is the powerhouse of the cell?	Mitochondria
+62	What is the primary function of ribosomes?	Protein synthesis
+63	Which organelle is responsible for photosynthesis?	Chloroplast
+64	What is the cell membrane primarily made of?	Phospholipid bilayer
+65	What distinguishes eukaryotic from prokaryotic cells?	Eukaryotes have a membrane-bound nucleus
+66	What does the first law of thermodynamics state?	Energy cannot be created or destroyed
+67	What is entropy a measure of?	Measure of disorder or randomness
+68	What is the Carnot efficiency formula?	1 - T_C/T_H
+69	Which process occurs at constant pressure?	Isobaric
+70	What does the second law of thermodynamics state?	Entropy of an isolated system never decreases
+71	What is a functional group in organic chemistry?	A group of atoms that determines chemical properties
+72	Which functional group characterizes alcohols?	-OH
+73	What reaction adds elements across a double bond?	Addition
+74	What is the IUPAC name of CH4?	Methane
+75	Which compound is an example of an ester?	CH3COOC2H5
+76	What does AI stand for?	Artificial Intelligence
+77	Which is a supervised learning algorithm?	Linear Regression
+78	What is a neural network inspired by?	The human brain
+79	What is Natural Language Processing (NLP)?	Processing and understanding human language by computers
+80	What is overfitting in machine learning?	Performs well on training but poorly on new data
+81	What is a phishing attack?	A social engineering attack to steal credentials
+82	What does SSL/TLS provide?	Encrypted communication over networks
+83	What is a zero-day vulnerability?	An unknown vulnerability with no available patch
+84	What is multi-factor authentication?	Verifying identity using multiple authentication methods
+85	What does a firewall do?	Monitors and controls network traffic based on rules
+86	What does SaaS stand for?	Software as a Service
+87	Which is a public cloud provider?	Amazon Web Services (AWS)
+88	What is cloud scalability?	Adjusting computing resources based on demand
+89	What is a virtual machine?	A software emulation of a physical computer
+90	What is the main advantage of cloud computing?	Access computing resources without local infrastructure
+91	What is a blockchain?	A distributed, immutable ledger of transactions
+92	What is a smart contract?	Self-executing code stored on a blockchain
+93	What does a consensus mechanism ensure?	Agreement among participants on the state of the ledger
+94	What is Bitcoin in relation to blockchain?	The first application of blockchain technology
+95	What makes blockchain immutable?	Each block contains a cryptographic hash of the previous block
+96	What is gradient descent?	An optimisation algorithm that minimises loss by updating parameters
+97	What is the bias-variance tradeoff?	Balance between underfitting (high bias) and overfitting (high variance)
+98	What does a confusion matrix show?	True/false positives and negatives for classification
+99	What is regularization in ML?	A technique to prevent overfitting by penalising complexity
+100	What is a Random Forest model?	An ensemble of decision trees trained on random subsets
+101	Who is the UN Secretary-General (2024)?	António Guterres
+102	What does G20 represent?	Group of 20 largest world economies
+103	Which organisation promotes international trade?	WTO
+104	What is the primary function of the IMF?	International monetary cooperation and financial stability
+105	Which country hosts NATO headquarters?	Belgium
+106	What is inflation?	General rise in prices reducing purchasing power
+107	What does GDP stand for?	Gross Domestic Product - total value of goods and services produced
+108	Which sector contributes most to India's GDP?	Services
+109	What is cryptocurrency?	A digital currency using cryptography for security
+110	What is a stock market?	A marketplace for buying and selling company shares
+111	What is the greenhouse effect?	Trapping of heat in Earth's atmosphere by gases
+112	Which gas is the primary driver of global warming?	Carbon Dioxide (CO2)
+113	What is the Paris Agreement about?	Limiting global temperature rise by reducing emissions
+114	What is renewable energy?	Energy from sources that naturally replenish
+115	Which of these is NOT a renewable energy source?	Natural Gas
+116	What is soft power in international relations?	Influence through culture, values, and diplomacy
+117	What is the concept of sovereignty?	A state's exclusive authority over its territory
+118	What is the UN Security Council's primary role?	The primary organ responsible for maintaining international peace
+119	What defines a failed state?	A state unable to maintain basic government functions
+120	What is multilateralism?	Cooperation among multiple countries on shared issues
+121	What is the digital divide?	Gap between those with and without access to technology
+122	What is data privacy?	The right to control your personal information
+123	What does GDPR regulate?	Personal data protection in the European Union
+124	What is social media's primary business model?	Selling user data and targeted advertising
+125	What is net neutrality?	ISPs treat all internet traffic equally
+126	Who wrote Romeo and Juliet?	William Shakespeare
+127	Which play features the character Hamlet?	Hamlet
+128	In which play does 'To be or not to be' appear?	Hamlet
+129	Which Shakespeare play is set in Venice?	The Merchant of Venice
+130	Shakespeare's plays fall into tragedies, comedies, and?	Histories
+131	Who wrote '1984'?	George Orwell
+132	What narrative technique is used in Joyce's Ulysses?	Stream of consciousness
+133	Who wrote 'The Great Gatsby'?	F. Scott Fitzgerald
+134	Which device creates irony between title and content?	Dramatic irony
+135	What genre is Cormac McCarthy's 'The Road'?	Post-apocalyptic fiction
+136	Who wrote 'Gitanjali'?	Rabindranath Tagore
+137	Who won the Man Booker Prize for 'The God of Small Things'?	Arundhati Roy
+138	The Ramayana was originally written by?	Valmiki
+139	What language did Premchand primarily write in?	Hindi/Urdu
+140	Who wrote 'Malgudi Days'?	R.K. Narayan
+141	What is a haiku?	A Japanese poem with 5-7-5 syllable structure
+142	Who wrote 'The Waste Land'?	T.S. Eliot
+143	What is iambic pentameter?	A meter with 10 syllables per line in unstressed-stressed pattern
+144	Who wrote 'I Wandered Lonely as a Cloud'?	William Wordsworth
+145	What is an ode?	A lyric poem typically praising a subject
+146	What is Modernism in literature?	Breaking from tradition, emphasising subjectivity and experimentation
+147	What is magical realism?	Presenting magical elements as ordinary in realistic settings
+148	What is deconstruction as a literary theory?	Examining how texts undermine their own meaning
+149	Which movement emphasized class analysis in literature?	Marxist Literary Criticism
+150	What is postcolonial literature concerned with?	Effects of colonisation and post-colonial identities
+151	What does the law of demand state?	As price rises, quantity demanded falls
+152	What is a monopoly?	A market with a single seller
+153	What is opportunity cost?	The value of the next best alternative foregone
+154	What is price elasticity of demand?	Responsiveness of quantity demanded to price changes
+155	What happens at market equilibrium?	Quantity supplied equals quantity demanded
+156	What is fiscal policy?	Government spending and taxation policy
+157	What is GDP per capita?	A country's total GDP divided by its population
+158	What causes demand-pull inflation?	Excess demand over supply in the economy
+159	What is the multiplier effect?	An initial change in spending causes a larger final change in GDP
+160	What is a recession?	Two consecutive quarters of negative GDP growth
+161	What is comparative advantage?	Producing goods at a lower opportunity cost than others
+162	What is a trade deficit?	When imports exceed exports
+163	What is a tariff?	A tax on imported goods
+164	What does the WTO primarily do?	Regulates and promotes international trade
+165	What is free trade?	Trade without government-imposed barriers
+166	What is the primary tool of monetary policy?	Interest rate adjustments
+167	What is quantitative easing?	A central bank buying assets to inject money into the economy
+168	What is the repo rate?	Rate at which central bank lends to commercial banks
+169	What is stagflation?	High inflation combined with high unemployment and stagnant growth
+170	What is the role of reserve requirements?	Controlling the amount banks must hold in reserve
+171	What is the Human Development Index (HDI)?	Composite index of life expectancy, education, and income
+172	What is a poverty trap?	A cycle where poverty prevents the investment needed to escape poverty
+173	What is structural adjustment?	Economic policy reforms required by IMF/World Bank for loans
+174	What does the Gini coefficient measure?	A measure of income inequality within a country
+175	What is microfinance?	Financial services for low-income individuals or small businesses
+176	Who painted the Mona Lisa?	Leonardo da Vinci
+177	What characterizes Renaissance art?	Return to classical themes with realism and perspective
+178	Where is the Sistine Chapel located?	Vatican City
+179	Who sculpted the famous statue of David?	Michelangelo
+180	What is the sfumato technique?	Soft, blended transitions between colours
+181	Who pioneered Cubism?	Pablo Picasso
+182	What is Abstract Expressionism?	A movement emphasising spontaneous, gesture-based painting
+183	What characterizes Pop Art?	Imagery from popular culture and mass media
+184	Who created 'Campbell's Soup Cans'?	Andy Warhol
+185	What is Surrealism?	A movement exploring the unconscious and dream imagery
+186	What is the Great Sphinx primarily made of?	Limestone
+187	Which ancient civilization created the Parthenon?	Greeks
+188	What is a fresco?	Painting on wet plaster
+189	For which emperor was the Terracotta Army created?	Qin Shi Huang
+190	What is the Venus de Milo?	An ancient Greek marble statue
+191	Who painted 'The Starry Night'?	Vincent van Gogh
+192	What brushstroke technique do Impressionists use?	Short, loose brushstrokes capturing light and movement
+193	Who painted the 'Water Lilies' series?	Claude Monet
+194	What distinguishes Post-Impressionism from Impressionism?	Greater emphasis on structure, form, and symbolic content
+195	Which artist most influenced the Cubist movement?	Paul Cézanne
+196	What defines contemporary art?	Art produced from the late 20th century to present
+197	What is installation art?	Large-scale, site-specific art creating an immersive environment
+198	Who is Banksy?	An anonymous British street artist known for political satire
+199	What is NFT art?	Digital art with verified ownership via blockchain tokens
+200	What is the significance of Duchamp's 'Fountain'?	It challenged the definition of art by using a found object

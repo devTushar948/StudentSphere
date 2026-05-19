@@ -1,72 +1,138 @@
-import { NavLink, useNavigate } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { markUserLoggedOut } from '../utils/auth'
+import { deleteIdea, getIdeaCategories, getIdeasAll } from '../utils/ideaApi'
 
-const ideas = [
-  {
-    id: 'ai-study-planner',
-    title: 'AI Study Planner',
-    subtitle: 'Personalized learning paths using GPT-4',
-    author: 'Alex Chen',
-    category: 'AI',
-    date: 'Oct 12, 2023',
-    likes: 24,
-    comments: 8,
-    tone: 'role-student',
-  },
-  {
-    id: 'smart-campus-map',
-    title: 'Smart Campus Map',
-    subtitle: 'Real-time room occupancy & navigation',
-    author: 'Sarah Miller',
-    category: 'EduTech',
-    date: 'Oct 10, 2023',
-    likes: 45,
-    comments: 12,
-    tone: 'role-mentor',
-  },
-  {
-    id: 'eco-friendly-cafe',
-    title: 'Eco-Friendly Cafe',
-    subtitle: 'Zero-waste student-led coffee shop',
-    author: 'Jordan Lee',
-    category: 'Green',
-    date: 'Oct 08, 2023',
-    likes: 31,
-    comments: 5,
-    tone: 'role-admin',
-  },
-  {
-    id: 'peer-tutoring-app',
-    title: 'Peer Tutoring App',
-    subtitle: 'Skill-swap platform for undergrads',
-    author: 'Maria Garcia',
-    category: 'EduTech',
-    date: 'Oct 05, 2023',
-    likes: 18,
-    comments: 3,
-    tone: 'role-mentor',
-  },
-]
+const DEFAULT_PAGE_LIMIT = 100
 
 function AdminIdeasPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const [ideas, setIdeas] = useState([])
+  const [categories, setCategories] = useState([])
+  const [searchQuery, setSearchQuery] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState('all')
+  const [selectedStatus, setSelectedStatus] = useState('all')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let mounted = true
+
+    const loadCategories = async () => {
+      try {
+        const response = await getIdeaCategories()
+        if (!mounted) return
+        setCategories(response?.categories || [])
+      } catch (loadError) {
+        if (!mounted) return
+        setCategories([])
+      }
+    }
+
+    loadCategories()
+
+    return () => {
+      mounted = false
+    }
+  }, [])
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(location.search)
+      const statusParam = params.get('status')
+      if (statusParam) {
+        setSelectedStatus(statusParam)
+      }
+    } catch (error) {
+      // Ignore malformed query strings.
+    }
+  }, [location.search])
+
+  useEffect(() => {
+    let mounted = true
+
+    const loadIdeas = async () => {
+      setLoading(true)
+      setError('')
+      try {
+        const filters = {}
+        if (selectedStatus !== 'all') {
+          filters.status = selectedStatus
+        }
+        if (selectedCategory !== 'all') {
+          const matchedCategory = categories.find((category) => category.name === selectedCategory)
+          if (matchedCategory) {
+            filters.category = matchedCategory._id
+          }
+        }
+        if (searchQuery.trim()) {
+          filters.search = searchQuery.trim()
+        }
+
+        const response = await getIdeasAll(1, DEFAULT_PAGE_LIMIT, filters)
+        if (!mounted) return
+        setIdeas(response?.ideas || [])
+      } catch (loadError) {
+        if (!mounted) return
+        setIdeas([])
+        setError('Failed to load ideas')
+      } finally {
+        if (mounted) {
+          setLoading(false)
+        }
+      }
+    }
+
+    loadIdeas()
+
+    return () => {
+      mounted = false
+    }
+  }, [categories, searchQuery, selectedCategory, selectedStatus])
+
+  const categoryChips = useMemo(() => ([
+    { label: 'All Categories', value: 'all' },
+    ...categories.map((category) => ({ label: category.name, value: category.name })),
+  ]), [categories])
 
   const handleLogout = () => {
     markUserLoggedOut()
     navigate('/home', { replace: true })
   }
 
+  const handleEdit = (idea) => {
+    navigate(`/admin/ideas/${idea._id}/edit`, { state: { idea } })
+  }
+
+  const handleDelete = async (idea) => {
+    if (!window.confirm('Delete this idea? This action cannot be undone.')) return
+
+    try {
+      await deleteIdea(idea._id)
+      setIdeas((prev) => prev.filter((item) => item._id !== idea._id))
+    } catch (deleteError) {
+      window.alert('Failed to delete idea')
+    }
+  }
+
+  const formatDate = (value) => {
+    if (!value) return '—'
+    const date = new Date(value)
+    return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString()
+  }
+
   return (
     <div className="admin-dashboard-page">
       <aside className="admin-sidebar">
         <div>
-          <div className="admin-brand-wrap">
+          <NavLink to="/home" className="admin-brand-wrap text-decoration-none">
             <div className="student-brand-icon">✦</div>
             <div>
               <p className="admin-brand-title mb-0">Student Sphere</p>
               <p className="admin-brand-subtitle mb-0">Admin Console</p>
             </div>
-          </div>
+          </NavLink>
 
           <nav className="admin-nav mt-3">
             <NavLink to="/admin/dashboard" className="btn admin-nav-item">▣ Dashboard</NavLink>
@@ -78,14 +144,25 @@ function AdminIdeasPage() {
         </div>
 
         <div>
-          <button type="button" className="btn admin-nav-item w-100 mb-3">◔ Support</button>
           <button type="button" className="btn admin-nav-item w-100 text-danger" onClick={handleLogout}>↪ Logout</button>
         </div>
       </aside>
 
       <section className="admin-main">
         <header className="admin-topbar">
-          <input type="search" className="form-control admin-search" placeholder="Search dashboard..." />
+          <div className="admin-search-field">
+            <svg className="admin-search-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" />
+            </svg>
+            <input
+              type="search"
+              className="form-control admin-search"
+              placeholder="Search dashboard..."
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+            />
+          </div>
           <div className="d-flex align-items-center gap-2">
             <button type="button" className="btn admin-icon-btn" aria-label="Notifications">🔔</button>
             <button type="button" className="btn admin-icon-btn" aria-label="Settings">⚙</button>
@@ -99,20 +176,68 @@ function AdminIdeasPage() {
 
           <div className="card border-0 shadow-sm admin-filter-card mb-4">
             <div className="card-body p-2 p-md-3 d-flex flex-wrap gap-2">
-              <input type="search" className="form-control admin-users-search" placeholder="Search by name, email, or ID..." />
-              <select className="form-select admin-filter-select"><option>All Roles</option></select>
-              <select className="form-select admin-filter-select"><option>All Status</option></select>
-              <button type="button" className="btn btn-light border admin-filter-btn">☰ Filter</button>
+              <div className="admin-search-field admin-filter-search-field">
+                <svg className="admin-search-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </svg>
+                <input
+                  type="search"
+                  className="form-control admin-users-search"
+                  placeholder="Search by name, email, or ID..."
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                />
+              </div>
+              <select
+                className="form-select admin-filter-select"
+                value={selectedCategory}
+                onChange={(event) => setSelectedCategory(event.target.value)}
+              >
+                {categoryChips.map((category) => (
+                  <option key={category.value} value={category.value}>
+                    {category.label}
+                  </option>
+                ))}
+              </select>
+              <select
+                className="form-select admin-filter-select"
+                value={selectedStatus}
+                onChange={(event) => setSelectedStatus(event.target.value)}
+              >
+                <option value="all">All Status</option>
+                <option value="Draft">Draft</option>
+                <option value="Published">Published</option>
+                <option value="Archived">Archived</option>
+              </select>
+              <button
+                type="button"
+                className="btn btn-light border admin-filter-btn"
+                onClick={() => {
+                  setSearchQuery('')
+                  setSelectedCategory('all')
+                  setSelectedStatus('all')
+                }}
+              >
+                ☰ Filter
+              </button>
             </div>
           </div>
 
           <div className="d-flex flex-wrap gap-2 mb-3">
-            <button type="button" className="btn btn-primary btn-sm rounded-pill px-3">All Categories</button>
-            <button type="button" className="btn btn-light border btn-sm rounded-pill px-3">Education Tech</button>
-            <button type="button" className="btn btn-light border btn-sm rounded-pill px-3">AI</button>
-            <button type="button" className="btn btn-light border btn-sm rounded-pill px-3">Sustainability</button>
-            <button type="button" className="btn btn-light border btn-sm rounded-pill px-3">Campus Life</button>
+            {categoryChips.map((category, index) => (
+              <button
+                type="button"
+                key={category.value}
+                className={`btn btn-sm rounded-pill ${index === 0 || selectedCategory === category.value ? 'btn-primary' : 'btn-light border'}`}
+                onClick={() => setSelectedCategory(category.value)}
+              >
+                {category.label}
+              </button>
+            ))}
           </div>
+
+          {error && <div className="alert alert-danger">{error}</div>}
 
           <div className="card border-0 shadow-sm admin-users-table-card">
             <div className="table-responsive">
@@ -128,28 +253,53 @@ function AdminIdeasPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {ideas.map((idea) => (
-                    <tr key={idea.title}>
-                      <td>
-                        <p className="mb-0 fw-semibold">{idea.title}</p>
-                        <p className="mb-0 small text-secondary">{idea.subtitle}</p>
-                      </td>
-                      <td className="text-secondary">{idea.author}</td>
-                      <td><span className={`admin-role-pill ${idea.tone}`}>{idea.category}</span></td>
-                      <td className="text-secondary">{idea.date}</td>
-                      <td className="text-secondary">👍 {idea.likes} &nbsp; 💬 {idea.comments}</td>
-                      <td>
-                        <NavLink
-                          to={`/admin/ideas/${idea.id}/edit`}
-                          state={{ idea }}
-                          className="btn btn-sm admin-idea-more-btn"
-                          aria-label={`Edit ${idea.title}`}
-                        >
-                          ⋮
-                        </NavLink>
-                      </td>
+                  {loading ? (
+                    <tr>
+                      <td colSpan={6} className="text-center py-4 text-secondary">Loading ideas...</td>
                     </tr>
-                  ))}
+                  ) : ideas.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="text-center py-4 text-secondary">No ideas found.</td>
+                    </tr>
+                  ) : (
+                    ideas.map((idea) => {
+                      const categoryName = idea.category?.name || idea.category?.category_name || '—'
+                      const authorName = idea.author_id?.name || 'Unknown author'
+                      return (
+                        <tr 
+                          key={idea._id} 
+                          onClick={() => navigate(`/ideas-hub/${idea._id}`)}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <td>
+                            <p className="mb-0 fw-semibold">{idea.title}</p>
+                          </td>
+                          <td className="text-secondary">{authorName}</td>
+                          <td><span className="admin-role-pill role-admin">{categoryName}</span></td>
+                          <td className="text-secondary">{formatDate(idea.createdAt)}</td>
+                          <td className="text-secondary">👍 {idea.likes || 0} &nbsp; 💬 {idea.comments_count || 0}</td>
+                          <td>
+                            <button
+                              type="button"
+                              onClick={(e) => { e.stopPropagation(); handleEdit(idea); }}
+                              className="btn btn-sm admin-idea-more-btn me-2"
+                              aria-label={`Edit ${idea.title}`}
+                            >
+                              ⋮
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => { e.stopPropagation(); handleDelete(idea); }}
+                              className="btn btn-sm admin-idea-more-btn text-danger"
+                              aria-label={`Delete ${idea.title}`}
+                            >
+                              🗑
+                            </button>
+                          </td>
+                        </tr>
+                      )
+                    })
+                  )}
                 </tbody>
               </table>
             </div>

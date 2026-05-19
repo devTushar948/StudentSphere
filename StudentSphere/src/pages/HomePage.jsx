@@ -1,6 +1,49 @@
+import { useEffect, useState } from "react";
 import Header from "../components/layout/Header";
 import Footer from "../components/layout/Footer";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
+import { getIdeasAll } from "../utils/ideaApi";
+import { getQuizCategories, getTopStudents, getAllMentors, getRandomQuizzes } from "../utils/homeApi";
+import { isAuthenticated } from "../utils/auth";
+
+function formatRelativeTime(value) {
+  if (!value) return "Recently";
+  const createdAt = new Date(value);
+  if (Number.isNaN(createdAt.getTime())) return "Recently";
+  const diffMs = Date.now() - createdAt.getTime();
+  const diffHours = Math.max(1, Math.round(diffMs / (1000 * 60 * 60)));
+  if (diffHours < 24) return `${diffHours} hour${diffHours === 1 ? "" : "s"} ago`;
+  const diffDays = Math.max(1, Math.round(diffHours / 24));
+  return `${diffDays} day${diffDays === 1 ? "" : "s"} ago`;
+}
+
+function pickTone(categoryName = "") {
+  const normalized = categoryName.toLowerCase();
+  if (normalized.includes("sustain")) return "ih-tag-green";
+  if (normalized.includes("fin")) return "ih-tag-yellow";
+  if (normalized.includes("health")) return "ih-tag-red";
+  if (normalized.includes("social")) return "ih-tag-violet";
+  if (normalized.includes("education")) return "ih-tag-purple";
+  if (normalized.includes("artificial") || normalized.includes("ai")) return "ih-tag-blue";
+  return "ih-tag-blue";
+}
+
+function truncateText(value = "", limit = 40) {
+  const normalized = String(value).trim();
+  if (!normalized) return "";
+  if (normalized.length <= limit) return normalized;
+  return `${normalized.slice(0, limit).trim()}...`;
+}
+
+function getIdeaImageSrc(idea = {}) {
+  const source = idea.hero_image || idea.media?.[0] || "";
+  if (!source)
+    return "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1400&q=80";
+  if (source.startsWith("http://") || source.startsWith("https://")) return source;
+  if (source.startsWith("/uploads/")) return `http://localhost:5000${source}`;
+  if (source.includes("/")) return `http://localhost:5000/${source.replace(/^\/+/, "")}`;
+  return `http://localhost:5000/uploads/ideaHero/${source}`;
+}
 
 const highlights = [
   {
@@ -29,83 +72,115 @@ const highlights = [
   },
 ];
 
-const quizCards = [
-  {
-    icon: "</>",
-    title: "Programming",
-    slug: "programming",
-    count: "45 Active Quizzes",
-  },
-  {
-    icon: "Σ",
-    title: "Mathematics",
-    slug: "mathematics",
-    count: "32 Active Quizzes",
-  },
-  { icon: "⚗", title: "Science", slug: "science", count: "28 Active Quizzes" },
-  {
-    icon: "▣",
-    title: "Technology",
-    slug: "technology",
-    count: "50 Active Quizzes",
-  },
-  {
-    icon: "▤",
-    title: "General Knowledge",
-    slug: "general-knowledge",
-    count: "20 Active Quizzes",
-  },
-];
-
-const ideas = [
-  {
-    tag: "Sustainability",
-    time: "2 hours ago",
-    title: "Solar Powered Campus",
-    text: "A proposal to install transparent solar panels on all library windows to power nighttime lighting and device charging stations...",
-    author: "Alex Rivera",
-    comments: 24,
-  },
-  {
-    tag: "EdTech",
-    time: "5 hours ago",
-    title: "AI Peer Review System",
-    text: "Implementing an automated initial screening for student essays that focuses on grammar and structure before peer review begins...",
-    author: "Sarah Chen",
-    comments: 12,
-  },
-  {
-    tag: "Wellness",
-    time: "1 day ago",
-    title: "Mindfulness Zones",
-    text: "Creating dedicated silent zones in common areas where students can meditate or practice breathing exercises without screens...",
-    author: "Liam Smith",
-    comments: 56,
-  },
-];
-
-const mentors = [
-  {
-    name: "Dr. Robert Vance",
-    role: "Data Science Expert",
-    quote:
-      "The ideas shared in the Sphere are incredibly forward-thinking. I love seeing students apply theoretical knowledge to real-world problems.",
-  },
-  {
-    name: "Emma Thompson",
-    role: "Startup Strategist",
-    quote:
-      "Effective collaboration is the hallmark of modern innovation. Student Sphere provides the perfect incubator for these young minds.",
-  },
-  {
-    name: "Prof. Alan Turing II",
-    role: "Computer Architecture",
-    quote:
-      "Continuous testing via the Quiz Arena ensures that foundational knowledge stays sharp. It is a great habit for any aspiring developer.",
-  },
-];
-
 function HomePage() {
+  const navigate = useNavigate()
+  const [featuredIdeas, setFeaturedIdeas] = useState([])
+  const [quizCards, setQuizCards] = useState([])
+  const [topPerformers, setTopPerformers] = useState([])
+  const [mentors, setMentors] = useState([])
+
+  const handleIdeaOpen = (event, ideaId) => {
+    if (!isAuthenticated()) {
+      if (event) event.preventDefault()
+      navigate("/login", {
+        state: {
+          from: `/ideas-hub/${ideaId}`,
+          message: "Please login to view idea details.",
+        },
+      })
+      return
+    }
+    navigate(`/ideas-hub/${ideaId}`)
+  }
+
+  const handleStartQuiz = (event, quizId) => {
+    if (!isAuthenticated()) {
+      if (event) event.preventDefault()
+      navigate("/login", {
+        state: {
+          from: `/home`,
+          message: "Please login to play quizzes.",
+        },
+      })
+      return
+    }
+    navigate(`/quiz/session?quizId=${quizId}`, { state: { quizId } })
+  }
+
+  const handleMentorClick = (mentorId) => {
+    if (!isAuthenticated()) {
+      navigate("/login", {
+        state: {
+          from: `/home`,
+          message: "Please login to view mentor profiles.",
+        },
+      })
+      return
+    }
+    navigate(`/mentor-profile/${mentorId}`)
+  }
+
+  useEffect(() => {
+    let mounted = true
+
+    const loadData = async () => {
+      try {
+        // Load featured ideas
+        const ideasResponse = await getIdeasAll(1, 3)
+        if (mounted) setFeaturedIdeas(ideasResponse?.ideas || [])
+
+        // Load random quizzes for Quiz Arena
+        const quizzesResponse = await getRandomQuizzes(5)
+        if (mounted && quizzesResponse?.quizzes) {
+          const formattedQuizCards = quizzesResponse.quizzes.map((quiz) => ({
+            id: quiz._id,
+            title: quiz.quiz_title || "Quiz",
+            slug: quiz._id,
+            difficulty: quiz.difficulty_level || "Medium",
+            category: quiz.category?.category_name || "General",
+            time_limit: quiz.time_limit || 15,
+          }))
+          setQuizCards(formattedQuizCards)
+        }
+
+        // Load top students
+        const leaderboardResponse = await getTopStudents(10)
+        if (mounted && leaderboardResponse?.topStudents) {
+          setTopPerformers(leaderboardResponse.topStudents)
+        }
+
+        // Load mentors and shuffle them
+        const mentorsResponse = await getAllMentors(1, 10)
+        if (mounted && mentorsResponse?.mentors) {
+          // Shuffle mentors array to show different ones each time
+          const shuffled = [...mentorsResponse.mentors].sort(() => Math.random() - 0.5)
+          const formattedMentors = shuffled.slice(0, 3).map((mentor) => ({
+            id: mentor._id,
+            name: mentor.name,
+            role: mentor.professional_title || "Expert",
+            quote: mentor.bio || "Passionate about helping students grow and excel.",
+          }))
+          setMentors(formattedMentors)
+        }
+      } catch (error) {
+        console.error("Error loading home page data:", error)
+        // Set default empty states on error
+        if (mounted) {
+          setFeaturedIdeas([])
+          setQuizCards([])
+          setTopPerformers([])
+          setMentors([])
+        }
+      }
+    }
+
+    loadData()
+
+    return () => {
+      mounted = false
+    }
+  }, [])
+
   return (
     <div className="student-home bg-body-tertiary">
       <Header variant="main" />
@@ -192,18 +267,22 @@ function HomePage() {
           </div>
           <div className="row g-3">
             {quizCards.map((quiz) => (
-              <div className="col-12 col-sm-6 col-lg" key={quiz.title}>
-                <div className="card border-0 rounded-4 shadow-sm h-100">
-                  <div className="card-body p-3">
-                    <div className="quiz-icon mb-3">{quiz.icon}</div>
-                    <h3 className="h6 fw-bold mb-1">{quiz.title}</h3>
-                    <p className="small text-secondary mb-3">{quiz.count}</p>
-                    <NavLink
-                      to={`/quiz/category/${quiz.slug}`}
-                      className="btn btn-light border text-primary btn-sm w-100 fw-semibold"
+              <div className="col-12 col-sm-6 col-lg" key={quiz.id}>
+                <div className="card border-0 rounded-4 shadow-sm h-100 d-flex flex-column">
+                  <div className="card-body p-4 d-flex flex-column">
+                    <div className="mb-3">
+                      <span className="badge bg-primary-subtle text-primary fw-semibold">{quiz.difficulty}</span>
+                    </div>
+                    <h3 className="h6 fw-bold mb-2">{quiz.title}</h3>
+                    <p className="small text-secondary mb-2">{quiz.category}</p>
+                    <p className="small text-secondary mb-3">⏱ {quiz.time_limit} mins</p>
+                    <button
+                      type="button"
+                      onClick={() => handleStartQuiz(null, quiz.id)}
+                      className="btn btn-primary btn-sm w-100 fw-semibold mt-auto"
                     >
                       Start Quiz
-                    </NavLink>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -228,25 +307,57 @@ function HomePage() {
               Post Your Idea
             </NavLink>
           </div>
-          <div className="row g-3">
-            {ideas.map((idea) => (
-              <div className="col-12 col-lg-4" key={idea.title}>
-                <article className="card border-0 rounded-4 shadow-sm h-100">
-                  <div className="card-body">
-                    <p className="small mb-2">
-                      <span className="idea-tag me-2">{idea.tag}</span>
-                      <span className="text-secondary">{idea.time}</span>
-                    </p>
-                    <h3 className="h5 fw-bold mb-2">{idea.title}</h3>
-                    <p className="small text-secondary mb-4">{idea.text}</p>
-                    <div className="d-flex justify-content-between small text-secondary">
-                      <span>{idea.author}</span>
-                      <span>{idea.comments} Feedback</span>
+          <div className="row g-3 g-lg-4">
+            {featuredIdeas.map((idea) => {
+              const categoryName = idea.category?.name || idea.category?.category_name || "Idea"
+              const authorName = idea.author_id?.name || "Student Contributor"
+              const timeLabel = formatRelativeTime(idea.createdAt)
+              const titlePreview = truncateText(idea.title || "Untitled idea", 40)
+              const ideaImage = getIdeaImageSrc(idea)
+
+              return (
+                <div className="col-12 col-md-6 col-lg-4" key={idea._id}>
+                  <article
+                    className="card border-0 shadow-sm rounded-4 ih-card h-100"
+                    onClick={() => handleIdeaOpen(null, idea._id)}
+                    style={{ cursor: "pointer" }}
+                  >
+                    <div className="ih-card-hero-wrap">
+                      <img
+                        src={ideaImage}
+                        alt={idea.title || "Idea hero image"}
+                        className="ih-card-hero"
+                        loading="lazy"
+                        onError={(event) => {
+                          event.currentTarget.src = "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1400&q=80"
+                        }}
+                      />
                     </div>
-                  </div>
-                </article>
-              </div>
-            ))}
+
+                    <div className="card-body p-3 p-lg-4 d-flex flex-column">
+                      <div className="mb-2">
+                        <span className={`ih-tag ${pickTone(categoryName)}`}>{categoryName}</span>
+                      </div>
+
+                      <h2 className="h5 fw-bold mb-2 ih-title">{titlePreview}</h2>
+
+                      <div className="small text-secondary mb-3">{timeLabel}</div>
+
+                      <div className="d-flex align-items-center gap-2 mt-auto">
+                        <div className="ih-author-dot"></div>
+                        <div>
+                          <p className="mb-0 fw-semibold small">{authorName}</p>
+                        </div>
+                      </div>
+
+                      <div className="d-flex justify-content-between align-items-center pt-2 border-top mt-3">
+                        <span className="small text-secondary">{idea.comments_count || 0} Feedback</span>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+              )
+            })}
           </div>
         </div>
       </section>
@@ -258,34 +369,38 @@ function HomePage() {
             Celebrating excellence and dedication
           </p>
           <div className="row justify-content-center align-items-end g-3 mb-4">
-            <div className="col-4 col-md-2">
-              <div className="podium-box p-3 rank-2">
-                <div className="h4 fw-bold mb-1">2</div>
-                <p className="small mb-0">Sarah J.</p>
+            {topPerformers.length >= 2 && (
+              <div className="col-4 col-md-2">
+                <div className="podium-box p-3 rank-2">
+                  <div className="h4 fw-bold mb-1">2</div>
+                  <p className="small mb-0">{topPerformers[1].user_id?.name || "N/A"}</p>
+                </div>
               </div>
-            </div>
-            <div className="col-4 col-md-2">
-              <div className="podium-box p-3 rank-1">
-                <div className="h2 fw-bold mb-1">1</div>
-                <p className="small mb-0">Jason M.</p>
+            )}
+            {topPerformers.length >= 1 && (
+              <div className="col-4 col-md-2">
+                <div className="podium-box p-3 rank-1">
+                  <div className="h2 fw-bold mb-1">1</div>
+                  <p className="small mb-0">{topPerformers[0].user_id?.name || "N/A"}</p>
+                </div>
               </div>
-            </div>
-            <div className="col-4 col-md-2">
-              <div className="podium-box p-3 rank-3">
-                <div className="h4 fw-bold mb-1">3</div>
-                <p className="small mb-0">Maya L.</p>
+            )}
+            {topPerformers.length >= 3 && (
+              <div className="col-4 col-md-2">
+                <div className="podium-box p-3 rank-3">
+                  <div className="h4 fw-bold mb-1">3</div>
+                  <p className="small mb-0">{topPerformers[2].user_id?.name || "N/A"}</p>
+                </div>
               </div>
-            </div>
+            )}
           </div>
           <div className="leaderboard-list mx-auto">
-            <div className="d-flex justify-content-between align-items-center py-2 px-3 border-top border-white border-opacity-25">
-              <span>4. David K.</span>
-              <span className="small text-white-50">2,150 pts</span>
-            </div>
-            <div className="d-flex justify-content-between align-items-center py-2 px-3 border-top border-white border-opacity-25">
-              <span>5. Elena G.</span>
-              <span className="small text-white-50">2,080 pts</span>
-            </div>
+            {topPerformers.slice(3, 5).map((performer, idx) => (
+              <div key={idx} className="d-flex justify-content-between align-items-center py-2 px-3 border-top border-white border-opacity-25">
+                <span>{performer.rank}. {performer.user_id?.name || "N/A"}</span>
+                <span className="small text-white-50">{performer.user_id?.total_points || performer.score || 0} pts</span>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -295,8 +410,12 @@ function HomePage() {
           <h2 className="fw-bold text-center mb-5">Expert Mentor Insights</h2>
           <div className="row g-3">
             {mentors.map((mentor) => (
-              <div className="col-12 col-md-6 col-lg-4" key={mentor.name}>
-                <div className="card border-0 rounded-4 shadow-sm h-100">
+              <div className="col-12 col-md-6 col-lg-4" key={mentor.id}>
+                <div
+                  className="card border-0 rounded-4 shadow-sm h-100"
+                  onClick={() => handleMentorClick(mentor.id)}
+                  style={{ cursor: isAuthenticated() ? "pointer" : "default" }}
+                >
                   <div className="card-body">
                     <h3 className="h6 fw-bold mb-1">{mentor.name}</h3>
                     <p className="small text-primary fw-semibold mb-3">
